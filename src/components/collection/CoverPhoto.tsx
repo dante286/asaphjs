@@ -81,7 +81,8 @@ export function CoverPhoto({
   return (
     <div style={{ display: "grid", gap: 8 }}>
       <Blueprint
-        className="duotone"
+        // Tint the empty plate only — an uploaded or looked-up cover keeps its true colours.
+        className={item.coverUrl ? "" : "duotone"}
         style={{
           aspectRatio: "3/4",
           background: item.coverUrl ? undefined : dragOver ? "var(--color-accent-100)" : plate,
