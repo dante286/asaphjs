@@ -49,7 +49,9 @@ export function CoversView({
             {...(onOpenItem ? { ...clickableProps(() => onOpenItem(item)), "aria-label": `Open ${item.title}` } : {})}
           >
             <Blueprint
-              className="duotone"
+              // The duotone tint belongs to the placeholder plate only; a real
+              // cover shows its true colours.
+              className={cover ? "" : "duotone"}
               style={{
                 aspectRatio: "3/4",
                 background: cover ? undefined : PLATES[i % PLATES.length],
