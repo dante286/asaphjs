@@ -29,7 +29,7 @@ export function AcceptInviteButton({ token }: { token: string }) {
       >
         {isPending ? "Accepting…" : "Accept invite"}
       </button>
-      {error && <div style={{ marginTop: 10, fontSize: 12.5, color: "#b5544a" }}>{error}</div>}
+      {error && <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--color-danger)" }}>{error}</div>}
     </div>
   );
 }

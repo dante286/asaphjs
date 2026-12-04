@@ -244,7 +244,7 @@ export function MetadataLookupPanel({
         </div>
       )}
 
-      {error && <div style={{ fontSize: 11.5, color: "#b5544a", lineHeight: 1.4 }}>{error}</div>}
+      {error && <div style={{ fontSize: 11.5, color: "var(--color-danger)", lineHeight: 1.4 }}>{error}</div>}
     </Blueprint>
   );
 }

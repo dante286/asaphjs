@@ -217,7 +217,7 @@ export function SharingCard({
           {shareUrl && (
             <button
               className="btn btn-ghost"
-              style={{ fontSize: 12, color: "#b5544a" }}
+              style={{ fontSize: 12, color: "var(--color-danger)" }}
               type="button"
               disabled={isPending}
               onClick={() => {
@@ -232,7 +232,7 @@ export function SharingCard({
           {rotated && (
             <span style={{ fontSize: 12, color: "var(--color-accent-700)" }}>New address issued.</span>
           )}
-          {rotateError && <span style={{ fontSize: 12, color: "#b5544a" }}>{rotateError}</span>}
+          {rotateError && <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{rotateError}</span>}
         </div>
         {!shareEnabled && shareUrl && (
           <span style={{ fontSize: 11.5, color: "color-mix(in srgb, var(--color-text) 55%, transparent)" }}>
@@ -308,7 +308,7 @@ export function SharingCard({
         </button>
       </div>
       {notice && (
-        <span role="status" style={{ fontSize: 12, marginTop: -10, color: notice.warn ? "#b5544a" : "var(--color-accent-700)" }}>
+        <span role="status" style={{ fontSize: 12, marginTop: -10, color: notice.warn ? "var(--color-danger)" : "var(--color-accent-700)" }}>
           {notice.text}
         </span>
       )}

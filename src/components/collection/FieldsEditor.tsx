@@ -149,7 +149,7 @@ export function FieldsEditor({
         </button>
       </div>
 
-      {error && <div style={{ marginTop: 12, fontSize: 12.5, color: "#b5544a" }}>{error}</div>}
+      {error && <div style={{ marginTop: 12, fontSize: 12.5, color: "var(--color-danger)" }}>{error}</div>}
 
       <div style={{ display: "flex", gap: 10, marginTop: 18, alignItems: "center" }}>
         <button className="btn btn-primary" onClick={save} disabled={isPending} type="button">

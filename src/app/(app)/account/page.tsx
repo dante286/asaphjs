@@ -11,6 +11,8 @@ import { registrationInvitesAvailable } from "@/lib/auth/registration-invites";
 import { ProfileForm } from "@/components/account/ProfileForm";
 import { EmailVerificationCard } from "@/components/account/EmailVerificationCard";
 import { emailVerificationAvailable, isEmailVerified } from "@/lib/auth/email-verification";
+import { AppearanceCard } from "@/components/account/AppearanceCard";
+import { parseTheme } from "@/lib/theme";
 import { SecurityPanel } from "@/components/account/SecurityPanel";
 import { CollectionSettingsCard } from "@/components/account/CollectionSettingsCard";
 import { SharingCard } from "@/components/account/SharingCard";
@@ -68,6 +70,9 @@ export default async function AccountPage({
       />
 
       {verification && <EmailVerificationCard email={session.user.email} status={verification} />}
+
+      <h6 style={{ marginBottom: 10 }}>Appearance</h6>
+      <AppearanceCard theme={parseTheme(session.user.theme)} />
 
       <h6 style={{ marginBottom: 10 }}>Security</h6>
       {/* Counts are the owned ones only: collections shared *with* you survive

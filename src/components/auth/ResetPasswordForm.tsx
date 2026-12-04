@@ -25,7 +25,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           <label>Confirm new password</label>
           <input className="input" type="password" name="confirmPassword" placeholder="••••••••••" required minLength={8} autoComplete="new-password" />
         </div>
-        {state?.error && <div style={{ fontSize: 12.5, color: "#b5544a" }}>{state.error}</div>}
+        {state?.error && <div style={{ fontSize: 12.5, color: "var(--color-danger)" }}>{state.error}</div>}
         <button className="btn btn-primary btn-block" type="submit" disabled={pending} style={{ height: 42 }}>
           {pending ? "Please wait…" : "Set new password"}
         </button>

@@ -67,7 +67,7 @@ export function AuthForm({
               <label>Email</label>
               <input className="input" type="email" name="email" placeholder="you@domain.net" required />
             </div>
-            {resetState?.error && <div style={{ fontSize: 12.5, color: "#b5544a" }}>{resetState.error}</div>}
+            {resetState?.error && <div style={{ fontSize: 12.5, color: "var(--color-danger)" }}>{resetState.error}</div>}
             <button className="btn btn-primary btn-block" type="submit" disabled={resetPending} style={{ height: 42 }}>
               {resetPending ? "Please wait…" : "Send reset link"}
             </button>
@@ -126,7 +126,7 @@ export function AuthForm({
             </div>
           )}
           {state?.error && (
-            <div style={{ fontSize: 12.5, color: "#b5544a" }}>{state.error}</div>
+            <div style={{ fontSize: 12.5, color: "var(--color-danger)" }}>{state.error}</div>
           )}
           <button className="btn btn-primary btn-block" type="submit" disabled={pending} style={{ height: 42 }}>
             {pending ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}

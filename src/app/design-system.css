@@ -2,44 +2,54 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&family=Barlow+Condensed:wght@400;600&display=swap');
 
 :root {
-  --color-bg: #f2f2f3;
-  --color-surface: #e9e9ea;
-  --color-text: #1d1f20;
-  --color-accent: #5980a6;
-  --color-accent-2: #728fab;
-  --color-divider: color-mix(in srgb, #1d1f20 16%, transparent);
+  /* Theme — every colour token below is a light-dark() pair. `color-scheme`
+     picks the half: both by default, so the OS decides, and narrowed by the
+     `data-theme` the root layout writes from the person's saved preference.
+     Native controls and scrollbars follow the same switch. */
+  color-scheme: light dark;
+
+  --color-bg: light-dark(#f2f2f3, #151617);
+  --color-surface: light-dark(#e9e9ea, #1e2022);
+  --color-text: light-dark(#1d1f20, #e4e5e7);
+  --color-accent: light-dark(#5980a6, #86a9cc);
+  --color-accent-2: light-dark(#728fab, #94adc6);
+  --color-divider: color-mix(in srgb, var(--color-text) 16%, transparent);
+  /* Errors and destructive actions. */
+  --color-danger: light-dark(var(--color-danger), #e48b80);
 
   /* Tonal ramps — generated in OKLCH on one shared lightness scale, so the
-     same step of any role matches the others in visual value. */
-  --color-neutral-100: #f5f5f8;
-  --color-neutral-200: #e7e7ea;
-  --color-neutral-300: #d4d4d7;
-  --color-neutral-400: #b7b7ba;
-  --color-neutral-500: #98989b;
-  --color-neutral-600: #7a7a7d;
-  --color-neutral-700: #5d5d60;
-  --color-neutral-800: #424244;
-  --color-neutral-900: #2b2b2d;
+     same step of any role matches the others in visual value. The dark half
+     runs each ramp backwards: step 100 stays "quiet ground", step 800 stays
+     "ink on it", whichever end of the scale the page sits at. */
+  --color-neutral-100: light-dark(#f5f5f8, #232325);
+  --color-neutral-200: light-dark(#e7e7ea, #2b2b2d);
+  --color-neutral-300: light-dark(#d4d4d7, #424244);
+  --color-neutral-400: light-dark(#b7b7ba, #5d5d60);
+  --color-neutral-500: light-dark(#98989b, #7a7a7d);
+  --color-neutral-600: light-dark(#7a7a7d, #98989b);
+  --color-neutral-700: light-dark(#5d5d60, #b7b7ba);
+  --color-neutral-800: light-dark(#424244, #d4d4d7);
+  --color-neutral-900: light-dark(#2b2b2d, #e7e7ea);
 
-  --color-accent-100: #eef6ff;
-  --color-accent-200: #d6ebff;
-  --color-accent-300: #b5d9fd;
-  --color-accent-400: #94bce3;
-  --color-accent-500: #749dc4;
-  --color-accent-600: #597ea3;
-  --color-accent-700: #416180;
-  --color-accent-800: #2c455d;
-  --color-accent-900: #1d2d3d;
+  --color-accent-100: light-dark(#eef6ff, #1a2836);
+  --color-accent-200: light-dark(#d6ebff, #233649);
+  --color-accent-300: light-dark(#b5d9fd, #2c455d);
+  --color-accent-400: light-dark(#94bce3, #416180);
+  --color-accent-500: light-dark(#749dc4, #597ea3);
+  --color-accent-600: light-dark(#597ea3, #749dc4);
+  --color-accent-700: light-dark(#416180, #94bce3);
+  --color-accent-800: light-dark(#2c455d, #b5d9fd);
+  --color-accent-900: light-dark(#1d2d3d, #d6ebff);
 
-  --color-accent-2-100: #eef6ff;
-  --color-accent-2-200: #d6ebff;
-  --color-accent-2-300: #bdd8f2;
-  --color-accent-2-400: #9ebbd8;
-  --color-accent-2-500: #7e9cb8;
-  --color-accent-2-600: #627d98;
-  --color-accent-2-700: #486077;
-  --color-accent-2-800: #314457;
-  --color-accent-2-900: #1f2d3a;
+  --color-accent-2-100: light-dark(#eef6ff, #1c2834);
+  --color-accent-2-200: light-dark(#d6ebff, #253545);
+  --color-accent-2-300: light-dark(#bdd8f2, #314457);
+  --color-accent-2-400: light-dark(#9ebbd8, #486077);
+  --color-accent-2-500: light-dark(#7e9cb8, #627d98);
+  --color-accent-2-600: light-dark(#627d98, #7e9cb8);
+  --color-accent-2-700: light-dark(#486077, #9ebbd8);
+  --color-accent-2-800: light-dark(#314457, #bdd8f2);
+  --color-accent-2-900: light-dark(#1f2d3a, #d6ebff);
 
   --font-heading: "Barlow Condensed", system-ui, sans-serif;
   --font-heading-weight: 600;
@@ -58,10 +68,18 @@
 
   /* Elevation — derived from the ground: soft ink-tinted shadows on a
      light theme, a hairline edge + ambient darkness on a dark one. */
-  --shadow-sm: 0 1px 2px color-mix(in srgb, #2b2b2d 14%, transparent);
-  --shadow-md: 0 3px 10px color-mix(in srgb, #2b2b2d 16%, transparent);
-  --shadow-lg: 0 12px 32px color-mix(in srgb, #2b2b2d 22%, transparent);
+  /* light-dark() takes colours only, so the pairs are the shadow colours:
+     the edge is transparent on light and a faint hairline on dark. */
+  --shadow-edge: light-dark(transparent, color-mix(in srgb, #fff 7%, transparent));
+  --shadow-sm: 0 0 0 1px var(--shadow-edge),
+    0 1px 2px light-dark(color-mix(in srgb, #2b2b2d 14%, transparent), #00000080);
+  --shadow-md: 0 0 0 1px var(--shadow-edge),
+    0 3px 10px light-dark(color-mix(in srgb, #2b2b2d 16%, transparent), #00000099);
+  --shadow-lg: 0 0 0 1px var(--shadow-edge),
+    0 12px 32px light-dark(color-mix(in srgb, #2b2b2d 22%, transparent), #000000b3);
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 body {
   background: var(--color-bg);

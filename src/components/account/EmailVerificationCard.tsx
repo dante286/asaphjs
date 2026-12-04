@@ -48,7 +48,7 @@ export function EmailVerificationCard({
               Check {email} for the link. It expires in an hour.
             </span>
           )}
-          {state?.error && <span style={{ fontSize: 12, color: "#b5544a" }}>{state.error}</span>}
+          {state?.error && <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{state.error}</span>}
         </div>
       </Blueprint>
     </form>

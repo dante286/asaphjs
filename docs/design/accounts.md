@@ -293,3 +293,19 @@ take the membership along with the inviter, and who invited whom is provenance w
 membership is the fact. Worth knowing if you hit a similar constraint: Better Auth's delete
 isn't wrapped in a transaction, so the failed attempt still removed the `account` row before
 the `user` delete blew up, leaving a user who could no longer sign in.
+
+## Colour theme
+
+`user.theme` is `system`, `light` or `dark` (`src/lib/theme.ts`), set from **Appearance** on
+`/account`. Every colour token in `src/app/design-system.css` is a `light-dark()` pair, and
+`:root` carries `color-scheme: light dark`, so `system` follows the OS with no script at all;
+`data-theme="light"` or `"dark"` on `<html>` narrows `color-scheme` to one half. The dark half
+runs each tonal ramp backwards, so a step keeps its role (100 is quiet ground, 800 is ink on
+it) and components that name a step need no dark-specific rules.
+
+The root layout paints `data-theme` from a cookie, `asaph-theme`, not from the session: that
+reaches `/auth` and public share pages too, and costs no database read. Pages are rendered per
+request anyway (the CSP nonce), so reading a cookie there gives up no static rendering.
+`updateThemeAction` writes the column and the cookie together. The column is the truth: on a
+device whose cookie is missing or stale, `ThemeSync` in the signed-in layout rewrites both
+from the session, so only that first page can show the old theme.

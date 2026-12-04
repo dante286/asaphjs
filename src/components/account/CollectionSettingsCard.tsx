@@ -93,7 +93,7 @@ export function CollectionSettingsCard({
           {isPending ? "Saving…" : "Rename"}
         </button>
         {renamed && <span style={{ fontSize: 12, color: "var(--color-accent-700)" }}>Saved.</span>}
-        {error && <span style={{ fontSize: 12, color: "#b5544a" }}>{error}</span>}
+        {error && <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{error}</span>}
       </div>
 
       <div
@@ -117,7 +117,7 @@ export function CollectionSettingsCard({
         </span>
         <button
           className="btn btn-ghost"
-          style={{ fontSize: 12, color: "#b5544a" }}
+          style={{ fontSize: 12, color: "var(--color-danger)" }}
           type="button"
           disabled={isPending}
           onClick={() => {

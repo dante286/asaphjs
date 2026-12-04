@@ -177,7 +177,7 @@ export function CoverPhoto({
       )}
 
       {error ? (
-        <div style={{ fontSize: 11.5, color: "#b5544a", lineHeight: 1.4 }}>{error}</div>
+        <div style={{ fontSize: 11.5, color: "var(--color-danger)", lineHeight: 1.4 }}>{error}</div>
       ) : (
         canEdit && (
           <div style={{ fontSize: 11.5, color: MUTED, lineHeight: 1.4 }}>

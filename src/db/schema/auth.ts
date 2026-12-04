@@ -14,6 +14,8 @@ export const user = pgTable("user", {
     .notNull(),
   timeZone: text("time_zone").default("UTC"),
   currency: text("currency").default("USD"),
+  /** "system" | "light" | "dark"; see src/lib/theme.ts. */
+  theme: text("theme").default("system").notNull(),
 });
 
 export const session = pgTable(

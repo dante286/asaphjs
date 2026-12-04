@@ -291,7 +291,7 @@ export function CreateCollectionWizard({ templates }: { templates: TemplateOptio
           </label>
         </Blueprint>
 
-        {error && <div style={{ marginTop: 12, fontSize: 12.5, color: "#b5544a" }}>{error}</div>}
+        {error && <div style={{ marginTop: 12, fontSize: 12.5, color: "var(--color-danger)" }}>{error}</div>}
 
         <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
           <button className="btn btn-primary" style={{ height: 42, paddingInline: 20 }} onClick={submit} disabled={isPending}>

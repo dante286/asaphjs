@@ -53,7 +53,7 @@ export function SecurityPanel({
               Password updated. Every other device has been signed out.
             </span>
           )}
-          {state?.error && <span style={{ fontSize: 12, color: "#b5544a" }}>{state.error}</span>}
+          {state?.error && <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{state.error}</span>}
         </div>
       </form>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", fontSize: 13 }}>
@@ -85,7 +85,7 @@ export function SecurityPanel({
         </span>
         <button
           className="btn btn-ghost"
-          style={{ fontSize: 12, color: "#b5544a" }}
+          style={{ fontSize: 12, color: "var(--color-danger)" }}
           type="button"
           onClick={() => setConfirmOpen(true)}
         >
@@ -151,7 +151,7 @@ export function SecurityPanel({
               />
             </div>
             {deleteState?.error && (
-              <span style={{ fontSize: 12, color: "#b5544a" }}>{deleteState.error}</span>
+              <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{deleteState.error}</span>
             )}
           </form>
         </Dialog>
