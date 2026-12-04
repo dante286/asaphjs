@@ -84,6 +84,14 @@ export const auth = betterAuth({
         defaultValue: "USD",
         input: true,
       },
+      // Validated in `updateThemeAction`; a direct API write of anything else
+      // is harmless, since every reader goes through `parseTheme`.
+      theme: {
+        type: "string",
+        required: false,
+        defaultValue: "system",
+        input: true,
+      },
     },
     deleteUser: {
       enabled: true,

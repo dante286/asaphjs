@@ -466,7 +466,7 @@ export function CreateItemDialog({
             Added &ldquo;{added}&rdquo; — this one&rsquo;s blank and ready.
           </div>
         )}
-        {error && <div style={{ fontSize: 11.5, color: "#b5544a", lineHeight: 1.4 }}>{error}</div>}
+        {error && <div style={{ fontSize: 11.5, color: "var(--color-danger)", lineHeight: 1.4 }}>{error}</div>}
 
         {/* Enter in any of the inputs above should add the item; the visible
             buttons live in the dialog's own action row, outside this form. */}

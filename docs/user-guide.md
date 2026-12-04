@@ -208,6 +208,7 @@ leaked address to replace it. Renaming a collection doesn't change its public li
 `/account` has:
 
 - **Profile:** display name, time zone and currency. Your email address can't be changed.
+- **Appearance:** light, dark, or match your device's setting. It applies as soon as you pick it and follows your account onto every device you sign in on.
 - **Security:** change your password, see your active sessions, **Sign out everywhere**, and
   delete your account. Changing your password signs out every other device straight away
   and keeps you signed in on this one. **Sign out everywhere** signs out this device too.

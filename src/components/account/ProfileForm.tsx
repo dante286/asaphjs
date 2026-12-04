@@ -53,7 +53,7 @@ export function ProfileForm({
           {pending ? "Saving…" : "Save profile"}
         </button>
         {state?.ok && <span style={{ fontSize: 12, color: "var(--color-accent-700)" }}>Saved.</span>}
-        {state?.error && <span style={{ fontSize: 12, color: "#b5544a" }}>{state.error}</span>}
+        {state?.error && <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{state.error}</span>}
       </div>
     </form>
   );

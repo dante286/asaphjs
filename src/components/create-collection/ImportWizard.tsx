@@ -154,7 +154,7 @@ export function ImportWizard({
             {result.errors.length > 10 && <div>…and {result.errors.length - 10} more.</div>}
           </div>
         )}
-        {error && <div style={{ marginBottom: 10, fontSize: 12.5, color: "#b5544a" }}>{error}</div>}
+        {error && <div style={{ marginBottom: 10, fontSize: 12.5, color: "var(--color-danger)" }}>{error}</div>}
         <div style={{ display: "flex", gap: 8 }}>
           <button className="btn btn-primary" onClick={() => router.push(`/collections/${collectionSlug}`)} type="button">
             View collection
@@ -209,7 +209,7 @@ export function ImportWizard({
             ))}
           </div>
 
-          {error && <div style={{ marginTop: 12, fontSize: 12.5, color: "#b5544a" }}>{error}</div>}
+          {error && <div style={{ marginTop: 12, fontSize: 12.5, color: "var(--color-danger)" }}>{error}</div>}
 
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <button className="btn btn-primary" onClick={commit} disabled={isPending} type="button">

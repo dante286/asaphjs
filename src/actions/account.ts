@@ -1,6 +1,6 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
 import { auth } from "@/lib/auth/auth";
@@ -11,6 +11,7 @@ import { listCollectionsForUser } from "@/db/queries/collections";
 import { listAllItems } from "@/db/queries/items";
 import { csvCell, csvSectionHeading } from "@/lib/csv/export";
 import { getFieldValue } from "@/lib/fields/item-values";
+import { isTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
 
 export type ActionState = { error?: string; ok?: boolean } | undefined;
 
@@ -35,6 +36,29 @@ export async function updateProfileAction(
     if (err instanceof APIError) return { error: err.message };
     return { error: "Couldn't update your profile." };
   }
+  return { ok: true };
+}
+
+/**
+ * Saves the colour theme and mirrors it into the cookie the root layout reads,
+ * so the next page — and /auth after signing out — paints in it straight away.
+ * The page has already switched by the time this runs; this is what makes it stick.
+ */
+export async function updateThemeAction(theme: string): Promise<ActionState> {
+  await requireSession();
+  if (!isTheme(theme)) return { error: "Unknown theme." };
+
+  try {
+    await auth.api.updateUser({ headers: await headers(), body: { theme } });
+  } catch (err) {
+    if (err instanceof APIError) return { error: err.message };
+    return { error: "Couldn't save your theme." };
+  }
+  (await cookies()).set(THEME_COOKIE, theme, {
+    path: "/",
+    maxAge: THEME_COOKIE_MAX_AGE,
+    sameSite: "lax",
+  });
   return { ok: true };
 }
 

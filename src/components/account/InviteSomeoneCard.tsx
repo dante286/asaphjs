@@ -119,7 +119,7 @@ export function InviteSomeoneCard({
             <div key={invite.email} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", fontSize: 13 }}>
               <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{invite.email}</span>
               {invite.notSent ? (
-                <span className="tag tag-neutral" style={{ color: "#b5544a" }}>
+                <span className="tag tag-neutral" style={{ color: "var(--color-danger)" }}>
                   Not sent
                 </span>
               ) : (
@@ -137,7 +137,7 @@ export function InviteSomeoneCard({
                 </button>
                 <button
                   className="btn btn-ghost"
-                  style={{ fontSize: 12, color: "#b5544a" }}
+                  style={{ fontSize: 12, color: "var(--color-danger)" }}
                   type="button"
                   disabled={isPending}
                   onClick={() => revoke(invite.email)}
@@ -175,7 +175,7 @@ export function InviteSomeoneCard({
         </button>
       </form>
       {notice && (
-        <span role="status" style={{ fontSize: 12, marginTop: -6, color: notice.warn ? "#b5544a" : "var(--color-accent-700)" }}>
+        <span role="status" style={{ fontSize: 12, marginTop: -6, color: notice.warn ? "var(--color-danger)" : "var(--color-accent-700)" }}>
           {notice.text}
         </span>
       )}

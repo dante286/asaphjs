@@ -85,7 +85,7 @@ export function CsvDropzone({ onParsed }: { onParsed: (csv: ParsedCsv, fileName:
           types guessed per column. Up to {MAX_CSV_MB} MB.
         </div>
         {error && (
-          <div role="alert" style={{ fontSize: 11.5, color: "#b5544a", marginTop: 6 }}>
+          <div role="alert" style={{ fontSize: 11.5, color: "var(--color-danger)", marginTop: 6 }}>
             {error}
           </div>
         )}

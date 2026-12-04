@@ -18,9 +18,17 @@ import { UPLOADS_DIR } from "@/test/db/setup";
  * sweep hangs off `user.deleteUser.beforeDelete`, so it has to run while the
  * rows a cascade is about to remove can still be read.
  */
+/** What `updateThemeAction` wrote with `cookies().set`, by name. */
+const cookieJar = new Map<string, { value: string; options: unknown }>();
+
 vi.mock("next/headers", async () => {
   const { sessionHeaders } = await import("@/test/db/session");
-  return { headers: async () => sessionHeaders() };
+  return {
+    headers: async () => sessionHeaders(),
+    cookies: async () => ({
+      set: (name: string, value: string, options: unknown) => cookieJar.set(name, { value, options }),
+    }),
+  };
 });
 
 const actions = await import("./account");
@@ -28,6 +36,7 @@ const actions = await import("./account");
 let owner: TestUser;
 
 beforeEach(async () => {
+  cookieJar.clear();
   owner = await createTestUser();
   signedInAs(owner);
 });
@@ -66,6 +75,34 @@ describe("updateProfileAction", () => {
     await expect(
       actions.updateProfileAction(undefined, form({ displayName: "Nobody" })),
     ).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") });
+  });
+});
+
+describe("updateThemeAction", () => {
+  it("starts every account on the system theme", async () => {
+    expect(await db.query.user.findFirst()).toMatchObject({ theme: "system" });
+  });
+
+  it("saves the theme and mirrors it into the cookie", async () => {
+    expect(await actions.updateThemeAction("dark")).toEqual({ ok: true });
+
+    expect(await db.query.user.findFirst()).toMatchObject({ theme: "dark" });
+    expect(cookieJar.get("asaph-theme")).toMatchObject({ value: "dark", options: { path: "/" } });
+  });
+
+  it("refuses a theme it doesn't know, and changes nothing", async () => {
+    expect(await actions.updateThemeAction("sepia")).toEqual({ error: "Unknown theme." });
+
+    expect(await db.query.user.findFirst()).toMatchObject({ theme: "system" });
+    expect(cookieJar.size).toBe(0);
+  });
+
+  it("needs a session", async () => {
+    signedOut();
+
+    await expect(actions.updateThemeAction("dark")).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_REDIRECT"),
+    });
   });
 });
 
