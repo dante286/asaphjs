@@ -88,7 +88,7 @@ on `node:24-alpine`, so 24 is the version to match if you want local dev and Doc
 
 ## Demo data
 
-Creates two demo accounts, four populated collections, and the membership rows that make
+Creates two demo accounts, five populated collections, and the membership rows that make
 sharing testable without setting it up by hand:
 
 ```bash
@@ -97,12 +97,13 @@ npm run db:seed -- --demo
 
 | Account | Password | Owns | Access to |
 | --- | --- | --- | --- |
-| `demo@example.com` | `demopassword123` | Video Games (10 items), Books (9), Manga (6) | — |
-| `demo2@example.com` | `demopassword123` | Board Games (4) | editor on Video Games, viewer on Books |
+| `demo@example.com` | `demopassword123` | Video Games (10 items), Books (9), Manga (6) | viewer on Comics |
+| `demo2@example.com` | `demopassword123` | Board Games (4), Comics (5) | editor on Video Games, viewer on Books |
 
-Both memberships are pre-accepted, so signing in as `demo2` shows the shared collections
-on the dashboard immediately. Two more invites are left unaccepted, at tokens fixed by the
-seed so they survive a reseed and can be pasted straight in:
+These memberships are pre-accepted, so either account shows its shared collections on the
+dashboard immediately. Two more invites are left unaccepted, at tokens fixed by the
+seed so they survive a reseed and can be pasted straight in. They're on the invited account's
+dashboard too, the live one with an Accept button:
 
 | URL | Is |
 | --- | --- |

@@ -187,9 +187,14 @@ pending invite has a **Copy invite link** button, so you can send the link yours
 says whether the email went out.
 
 An invite lasts **14 days** and works only for the address it was sent to. That person needs
-an account on this instance first. Once they accept, the collection shows up on their
-dashboard. Inviting the same address again sends a fresh link and the old one stops working.
-Inviting someone who already accepted changes nothing.
+an account on this instance first. If their email address is confirmed, the invite also
+appears on their dashboard with an **Accept invite** button, so they don't need the link. If
+it isn't, the dashboard only says that something was shared and to open the link. Once they
+accept, the collection sits alongside their own, titled with your name ("Comics - Shared by
+Dana") so it can't be mistaken for one of theirs. Its real name doesn't change. An expired
+invite stays on their dashboard, saying to ask for a new one, until you send another or remove
+it. Inviting the same address again sends a fresh link and the old one stops working. Inviting
+someone who already accepted changes nothing.
 
 ### Public link
 
@@ -217,7 +222,8 @@ leaked address to replace it. Renaming a collection doesn't change its public li
 - **Security:** change your password, see your active sessions, **Sign out everywhere**, and
   delete your account. Changing your password signs out every other device straight away
   and keeps you signed in on this one. **Sign out everywhere** signs out this device too.
-- **Export:** download your collections as CSV or JSON.
+- **Export:** download your collections as CSV or JSON. Ones shared with you are included,
+  marked with their owner's name.
 - **Collections:** rename or delete each collection you own, and its sharing settings.
 - **Invite someone:** on an instance closed to registration that sends email, invite people
   to create an account. See below.

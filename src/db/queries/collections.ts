@@ -110,6 +110,15 @@ export async function getCollectionById(id: string) {
   return db.query.collections.findFirst({ where: eq(collections.id, id) });
 }
 
+export async function getCollectionOwnerName(id: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: user.name })
+    .from(collections)
+    .innerJoin(user, eq(user.id, collections.ownerId))
+    .where(eq(collections.id, id));
+  return row?.name ?? null;
+}
+
 export async function getCollectionByShareToken(token: string) {
   return db.query.collections.findFirst({
     where: and(eq(collections.shareToken, token), eq(collections.shareEnabled, true)),

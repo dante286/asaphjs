@@ -62,6 +62,14 @@ The URL is built on the server, as `shareUrl` is. The page is owner-only, so sho
 token there exposes nothing the owner couldn't already mint. An expired invite shows
 "Expired" and no button, because copying a dead link helps nobody.
 
+**The dashboard shows invites, but only to a confirmed address.** Until an invite was accepted
+nothing in the app mentioned it, so a missed email looked like a collection that never arrived.
+`dashboardInvites` now lists them in the grid with an Accept button. An invite is found by
+address, though, and signing up doesn't prove one: listing them for anyone would let someone
+register as the invitee's address and collect the token that was only meant for their inbox. So
+an unconfirmed account gets a count and nothing else. That holds on an instance without mail
+too, where nobody can confirm. There the link the owner passes on stays the only way in.
+
 **Resending is inviting again.** `inviteMember` upserts on (collection, email). For a
 pending invite that mints a new token, restarts the 14 days and takes the role asked for
 this time, so the old link dies and the new email carries the only one that works.

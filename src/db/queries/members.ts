@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db/client";
 import { collectionMembers, collections, user } from "@/db/schema";
@@ -47,6 +47,36 @@ export async function listMembers(collectionId: string) {
     .from(collectionMembers)
     .leftJoin(user, eq(user.id, collectionMembers.userId))
     .where(eq(collectionMembers.collectionId, collectionId));
+}
+
+/**
+ * Every invite sent to this address and not accepted, expired ones included,
+ * newest first. It carries live tokens, and matching the address isn't proof of
+ * owning it: `dashboardInvites` decides what an account may be shown.
+ */
+export async function listUnacceptedInvitesFor(invitee: { id: string; email: string }) {
+  return db
+    .select({
+      collectionId: collections.id,
+      collectionName: collections.name,
+      templateKey: collections.templateKey,
+      ownerName: user.name,
+      role: collectionMembers.role,
+      inviteToken: collectionMembers.inviteToken,
+      invitedAt: collectionMembers.invitedAt,
+    })
+    .from(collectionMembers)
+    .innerJoin(collections, eq(collections.id, collectionMembers.collectionId))
+    .innerJoin(user, eq(user.id, collections.ownerId))
+    .where(
+      and(
+        eq(collectionMembers.invitedEmail, invitee.email.toLowerCase()),
+        isNull(collectionMembers.acceptedAt),
+        // Nothing stops an owner inviting themselves, but they already have it.
+        ne(collections.ownerId, invitee.id),
+      ),
+    )
+    .orderBy(desc(collectionMembers.invitedAt));
 }
 
 /**

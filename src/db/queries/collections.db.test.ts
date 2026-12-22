@@ -8,6 +8,7 @@ import {
   getCollectionById,
   getCollectionByShareToken,
   getCollectionForUser,
+  getCollectionOwnerName,
   listCollectionsForUser,
   updateCollectionFields,
   updateCollectionSettings,
@@ -309,6 +310,15 @@ describe("listCollectionsForUser", () => {
       "Books",
       "Movies",
     ]);
+  });
+});
+
+describe("getCollectionOwnerName", () => {
+  it("names the owner, and nobody for a collection that isn't there", async () => {
+    const collection = await aCollection({ ownerId: owner.id });
+
+    expect(await getCollectionOwnerName(collection.id)).toBe(owner.name);
+    expect(await getCollectionOwnerName("00000000-0000-0000-0000-000000000000")).toBeNull();
   });
 });
 
