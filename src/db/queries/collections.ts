@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import { collections, collectionMembers, items, user } from "@/db/schema";
@@ -107,7 +107,7 @@ export async function getCollectionForUser(userId: string, slug: string) {
 }
 
 export async function getCollectionById(id: string) {
-  return db.query.collections.findFirst({ where: eq(collections.id, id) });
+  return db.query.collections.findFirst({ where: { id } });
 }
 
 export async function getCollectionOwnerName(id: string): Promise<string | null> {
@@ -121,7 +121,7 @@ export async function getCollectionOwnerName(id: string): Promise<string | null>
 
 export async function getCollectionByShareToken(token: string) {
   return db.query.collections.findFirst({
-    where: and(eq(collections.shareToken, token), eq(collections.shareEnabled, true)),
+    where: { shareToken: token, shareEnabled: true },
   });
 }
 
@@ -174,10 +174,7 @@ async function uniqueSlug(name: string, excludeId?: string): Promise<string> {
   let suffix = 1;
   for (;;) {
     const existing = await db.query.collections.findFirst({
-      where: and(
-        eq(collections.slug, slug),
-        ...(excludeId ? [ne(collections.id, excludeId)] : []),
-      ),
+      where: { slug, ...(excludeId ? { id: { ne: excludeId } } : {}) },
     });
     if (!existing) break;
     suffix += 1;

@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { db } from "@/db/client";
 import { deleteUploadsForOwner } from "@/db/queries/collections";
 import { findInviteByToken, markInviteUsed } from "@/db/queries/registration-invites";

@@ -1,6 +1,4 @@
-import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { user } from "@/db/schema";
 import { hitRateLimit } from "@/db/queries/auth-rate-limits";
 import { emailConfigured, sendEmail, verificationEmail } from "@/lib/email";
 import { trustedLinkOrigin } from "./link-origin";
@@ -29,7 +27,7 @@ export function emailVerificationAvailable(): boolean {
  * reflects a link clicked a moment ago whatever the session has cached.
  */
 export async function isEmailVerified(userId: string): Promise<boolean> {
-  const row = await db.query.user.findFirst({ where: eq(user.id, userId), columns: { emailVerified: true } });
+  const row = await db.query.user.findFirst({ where: { id: userId }, columns: { emailVerified: true } });
   return row?.emailVerified ?? false;
 }
 

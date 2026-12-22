@@ -231,7 +231,7 @@ export async function listAllItems(collectionId: string) {
 }
 
 export async function getItem(itemId: string) {
-  return db.query.items.findFirst({ where: eq(items.id, itemId) });
+  return db.query.items.findFirst({ where: { id: itemId } });
 }
 
 export type ItemNeighbors = { position: number; total: number; prevId: string | null; nextId: string | null };

@@ -423,7 +423,7 @@ describe("updateCollectionFields", () => {
     await updateCollectionFields(collection.id, testFields().filter((f) => f.id !== "paid"));
 
     const { db } = await import("@/db/client");
-    const after = await db.query.items.findFirst({ where: (i, { eq }) => eq(i.id, item.id) });
+    const after = await db.query.items.findFirst({ where: { id: item.id } });
     expect(after?.values).toEqual({ console: "SNES" });
     // No If-Match bump: nothing an open editor can see has changed.
     expect(after?.updatedAt.toISOString()).toBe(item.updatedAt.toISOString());
@@ -436,7 +436,7 @@ describe("updateCollectionFields", () => {
     await updateCollectionFields(collection.id, testFields().filter((f) => f.id !== "paid"), { dropRemovedValues: false });
 
     const { db } = await import("@/db/client");
-    const after = await db.query.items.findFirst({ where: (i, { eq }) => eq(i.id, item.id) });
+    const after = await db.query.items.findFirst({ where: { id: item.id } });
     expect(after?.values).toEqual({ console: "SNES", paid: 220 });
   });
 
@@ -448,7 +448,7 @@ describe("updateCollectionFields", () => {
     await updateCollectionFields(mine.id, testFields().filter((f) => f.id !== "paid"));
 
     const { db } = await import("@/db/client");
-    const after = await db.query.items.findFirst({ where: (i, { eq }) => eq(i.id, other.id) });
+    const after = await db.query.items.findFirst({ where: { id: other.id } });
     expect(after?.values).toEqual({ paid: 90 });
   });
 });
@@ -464,7 +464,7 @@ describe("deleteCollection", () => {
     // Via `on delete cascade`, which the app never sees row by row — the reason
     // the covers have to be read before the delete.
     const { db } = await import("@/db/client");
-    expect(await db.query.items.findFirst({ where: (i, { eq }) => eq(i.id, item.id) })).toBeUndefined();
+    expect(await db.query.items.findFirst({ where: { id: item.id } })).toBeUndefined();
   });
 
   it("unlinks the covers its items were holding", async () => {

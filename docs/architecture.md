@@ -83,26 +83,16 @@ a required one silently forces every caller to be a client component.
 
 ## Dependencies worth knowing about
 
-### Why `package.json` overrides esbuild
+### Why Drizzle is pinned to a release candidate
 
-`drizzle-kit` declares `@esbuild-kit/esm-loader`, a package that was folded into `tsx` years
-ago and now exists only to drag in `esbuild@0.18.20` — the version GHSA-67mh-4wv8-2f99 covers,
-where the dev server answers cross-origin reads of your source. Nothing in the shipped
-`drizzle-kit` bundle imports it (`grep -rl esbuild-kit node_modules/drizzle-kit` matches the
-manifest and nothing else), so it is a dependency that gets installed and audited but never run.
+`drizzle-orm` and `drizzle-kit` are both on an exact `1.0.0-rc.6`, with no caret: release
+candidates still carry breaking changes, and the two only work as a pair. Move them together,
+and read the notes for every candidate in between. Go back to a caret range once 1.0.0 is out.
 
-No drizzle-kit release drops it: 0.31.10 is the newest 0.x and still declares it, and the only
-thing past it is a 1.0.0 release candidate. So the override pins that one edge:
-
-```json
-"overrides": { "@esbuild-kit/core-utils": { "esbuild": "^0.25.4" } }
-```
-
-Scoped to `@esbuild-kit/core-utils` rather than applied tree-wide, because `tsx` and Vite
-already resolve 0.28.2 and a blanket `^0.25.x` would *downgrade* them — a caret on a `0.x`
-version pins the minor. `^0.25.4` is the range drizzle-kit uses for its own direct `esbuild`
-dependency, so the two dedupe to one 0.25.12 copy instead of adding a second platform-binary
-tree. Delete the override when drizzle-kit drops the dependency.
+Better Auth's default Drizzle adapter finds its tables through a field Drizzle 1.0 removed, and
+fails every auth call with `Drizzle schema mismatch`. `src/lib/auth/auth.ts` therefore imports
+`@better-auth/drizzle-adapter/relations-v2`, which is why that package is a dependency of its
+own. Keep it on the same version as `better-auth`.
 
 ### Dependabot stays on Node 24
 
@@ -114,7 +104,7 @@ reasoning.
 
 ## MySQL path (not built, but the seam is here)
 
-`src/db/schema/*` and `src/db/client.ts` are the only DB-coupled modules; `src/db/queries/*`
+`src/db/schema/*`, `src/db/relations.ts` and `src/db/client.ts` are the only DB-coupled modules; `src/db/queries/*`
 is plain async functions everything else calls. To target MySQL: swap
 `drizzle-orm/node-postgres` → `drizzle-orm/mysql2`, `jsonb` columns → `json` (validate shape
 in the API layer instead of Postgres check constraints), replace the `jsonb_path_ops` GIN

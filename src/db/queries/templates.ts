@@ -1,12 +1,10 @@
-import { isNull } from "drizzle-orm";
 import { db } from "@/db/client";
-import { templates } from "@/db/schema";
 import type { FieldDef } from "@/lib/fields/field-def";
 
 export async function listSystemTemplates() {
   return db.query.templates.findMany({
-    where: isNull(templates.ownerId),
-    orderBy: (t, { asc }) => [asc(t.name)],
+    where: { ownerId: { isNull: true } },
+    orderBy: { name: "asc" },
   });
 }
 

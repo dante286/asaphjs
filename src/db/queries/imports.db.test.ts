@@ -1,9 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
-import { importBatches } from "@/db/schema";
 import { commitImport, rollbackImportBatch } from "./imports";
 import { listItems, patchItem } from "./items";
 import { aCollection, createTestUser, writeTestUpload } from "@/test/db/fixtures";
@@ -198,7 +196,7 @@ describe("commitImport", () => {
     const result = await commit([{ Title: "Chrono Trigger" }, { Title: "Earthbound" }]);
 
     const batch = await db.query.importBatches.findFirst({
-      where: eq(importBatches.id, result.batchId),
+      where: { id: result.batchId },
     });
     expect(batch).toMatchObject({ collectionId, status: "committed", mapping: MAPPING, errorReport: [] });
     const { rows } = await listItems({ collectionId });
@@ -210,7 +208,7 @@ describe("commitImport", () => {
     const result = await commit([{ Title: "" }]);
 
     const batch = await db.query.importBatches.findFirst({
-      where: eq(importBatches.id, result.batchId),
+      where: { id: result.batchId },
     });
     expect(batch).toMatchObject({
       status: "committed",
@@ -253,11 +251,11 @@ describe("rollbackImportBatch", () => {
 
     expect((await listItems({ collectionId })).rows.map((r) => r.title)).toEqual(["Kept"]);
     const batch = await db.query.importBatches.findFirst({
-      where: eq(importBatches.id, undone.batchId),
+      where: { id: undone.batchId },
     });
     expect(batch?.status).toBe("rolled_back");
     const keptBatch = await db.query.importBatches.findFirst({
-      where: eq(importBatches.id, kept.batchId),
+      where: { id: kept.batchId },
     });
     expect(keptBatch?.status).toBe("committed");
   });
@@ -282,7 +280,7 @@ describe("rollbackImportBatch", () => {
     await rollbackImportBatch(elsewhere.id, result.batchId);
 
     expect((await listItems({ collectionId })).total).toBe(1);
-    const batch = await db.query.importBatches.findFirst({ where: eq(importBatches.id, result.batchId) });
+    const batch = await db.query.importBatches.findFirst({ where: { id: result.batchId } });
     expect(batch?.status).toBe("committed");
   });
 

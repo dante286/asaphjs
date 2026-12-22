@@ -1,4 +1,3 @@
-import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { metadataCache, metadataSearchCache } from "@/db/schema";
 
@@ -8,7 +7,7 @@ function normalizeQuery(q: string): string {
 
 export async function getCachedHydrate(source: string, sourceId: string) {
   return db.query.metadataCache.findFirst({
-    where: and(eq(metadataCache.source, source), eq(metadataCache.sourceId, sourceId)),
+    where: { source, sourceId },
   });
 }
 
@@ -24,10 +23,7 @@ export async function setCachedHydrate(source: string, sourceId: string, payload
 
 export async function getCachedSearch(source: string, query: string) {
   return db.query.metadataSearchCache.findFirst({
-    where: and(
-      eq(metadataSearchCache.source, source),
-      eq(metadataSearchCache.queryNormalized, normalizeQuery(query)),
-    ),
+    where: { source, queryNormalized: normalizeQuery(query) },
   });
 }
 

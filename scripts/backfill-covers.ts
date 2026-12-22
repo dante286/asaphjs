@@ -42,14 +42,14 @@ async function main() {
   const { and, eq, isNotNull, like, not } = await import("drizzle-orm");
   // Dynamic, like the seed script: db/client.ts reads DATABASE_URL at module eval.
   const { db } = await import("@/db/client");
-  const { collections, items } = await import("@/db/schema");
+  const { items } = await import("@/db/schema");
   const { mirrorCover, isMirrorableCoverUrl } = await import("@/lib/metadata/cover-mirror");
   const { UPLOAD_URL_PREFIX } = await import("@/lib/uploads/urls");
 
   let collectionId: string | undefined;
   if (ONLY_COLLECTION) {
     const found = await db.query.collections.findFirst({
-      where: eq(collections.slug, ONLY_COLLECTION),
+      where: { slug: ONLY_COLLECTION },
     });
     if (!found) {
       console.error(`No collection with slug "${ONLY_COLLECTION}".`);

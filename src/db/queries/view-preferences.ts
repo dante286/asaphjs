@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { viewPreferences } from "@/db/schema";
 
@@ -15,7 +15,7 @@ const DEFAULT_PREFS = { columnWidths: {} as Record<string, number>, hiddenColumn
 
 export async function getViewPreferences(userId: string, collectionId: string) {
   const row = await db.query.viewPreferences.findFirst({
-    where: and(eq(viewPreferences.userId, userId), eq(viewPreferences.collectionId, collectionId)),
+    where: { userId, collectionId },
   });
   if (!row) return DEFAULT_PREFS;
   return { columnWidths: row.columnWidths, hiddenColumns: row.hiddenColumns };

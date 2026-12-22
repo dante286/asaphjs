@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import * as schema from "./schema";
+import { relations } from "./relations";
 
 /**
  * Exported so the integration tier can close it deterministically. Vitest gives
@@ -18,4 +18,4 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
 
-export const db = drizzle(pool, { schema });
+export const db = drizzle({ client: pool, relations });

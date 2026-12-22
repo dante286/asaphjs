@@ -53,10 +53,3 @@ nothing it didn't pay before. Measured on Postgres 18, ten rounds per level: thr
 simultaneous creates of one name failed 10 of 30 before this and 0 of 30 after, and the cap
 of 8 holds to 0 failures through eight-way contention (1 of 120 at twelve-way). Past that a
 caller sees the driver's error and can retry, which is what it saw at three-way before.
-
-Existing duplicates are resolved by `drizzle/migrations/0003_dedupe_collection_slugs.sql`,
-which runs before the constraint swap in `0004`: the oldest collection keeps the bare slug
-and the rest take the same `-2`/`-3` suffixes the app hands out, so a backfilled slug is
-indistinguishable from a minted one. **Whoever loses the bare slug has its URL changed by
-the migration** — same one-way trade as a rename, and unavoidable if the path is to
-identify one collection.

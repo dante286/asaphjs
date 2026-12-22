@@ -134,10 +134,8 @@ jobs:
         run: npm ci
 
       # Before any test, and against the empty database the service just
-      # created. Nothing else proves drizzle/migrations/meta/_journal.json is
-      # consistent with the files beside it — the tier's own setup applies the
-      # same migrations, but a failure there reads as a broken test run rather
-      # than as a broken migration.
+      # created. The tier's own setup applies the same migrations, but a failure
+      # there reads as a broken test run rather than as a broken migration.
       #
       # `drizzle.config.ts` reads `.env.local`, which doesn't exist in a
       # checkout; dotenv doesn't overwrite an already-set variable, so the
@@ -145,6 +143,19 @@ jobs:
       - name: Apply the migrations to an empty database
         if: ${{ !cancelled() }}
         run: npm run db:migrate
+
+      # A schema change committed without its migration. `drizzle-kit check`
+      # notices the same thing but only warns and exits 0, so this generates for
+      # real and fails if that left anything behind.
+      - name: The migrations match the schema
+        if: ${{ !cancelled() }}
+        run: |
+          npm run db:generate
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::the schema differs from the migrations: run db:generate and commit the result"
+            git status --porcelain drizzle
+            exit 1
+          fi
 
       - name: Integration tests
         if: ${{ !cancelled() }}

@@ -274,6 +274,30 @@ Two things hold an instance's data, and a backup needs both:
 3. Pull the new tag and recreate the container, **with the same uploads volume** and the
    same `BETTER_AUTH_SECRET`.
 
+### Upgrading to 0.1.5
+
+**Breaking.** 0.1.5 replaces the earlier migrations with a single baseline, so `db:migrate`
+refuses a database made by an older version and leaves it as it was. Move the data into a new
+database instead. Don't mark the baseline as applied on the old one: constraint names differ
+between the two, and a later migration could fail on it.
+
+The commands are for the Compose setup. The old database is renamed, not dropped, and the
+uploads volume isn't touched.
+
+```bash
+docker compose stop app
+docker compose exec -T db pg_dump -U postgres --data-only --schema=public --exclude-table='lookup_*' asaph > asaph-data.sql
+docker compose exec db psql -U postgres -c 'ALTER DATABASE asaph RENAME TO asaph_old' -c 'CREATE DATABASE asaph'
+npm run db:migrate
+docker compose exec -T db psql -U postgres -v ON_ERROR_STOP=1 --single-transaction asaph < asaph-data.sql
+npm run db:seed
+```
+
+Run `db:migrate` and `db:seed` from a 0.1.5 checkout, in that order around the restore: seeding
+first would collide with the templates being restored. Then start the new version. Once it looks
+right, delete `asaph-data.sql`, which holds password hashes and session tokens, and drop
+`asaph_old`.
+
 ## Maintenance commands
 
 These run from a checkout pointed at the instance's database, not inside the container.

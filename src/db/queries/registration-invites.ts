@@ -1,7 +1,7 @@
 import { and, count, desc, eq, gte, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db/client";
-import { registrationInvites, user } from "@/db/schema";
+import { registrationInvites } from "@/db/schema";
 import { INVITE_TTL_DAYS } from "./members";
 
 const INVITE_TTL_MS = INVITE_TTL_DAYS * 24 * 60 * 60 * 1000;
@@ -51,9 +51,14 @@ function pendingInvite(now = Date.now()): SQL {
  * person holding the link apart.
  */
 export async function findInviteByToken(token: string, now = Date.now()) {
-  return db.query.registrationInvites.findFirst({
-    where: and(eq(registrationInvites.token, token), pendingInvite(now)),
-  });
+  // A plain select rather than `db.query`, which aliases the table and would
+  // leave `pendingInvite`'s columns pointing at a name the statement lacks.
+  const rows = await db
+    .select()
+    .from(registrationInvites)
+    .where(and(eq(registrationInvites.token, token), pendingInvite(now)))
+    .limit(1);
+  return rows.at(0);
 }
 
 /**
@@ -109,7 +114,7 @@ export async function inviteToRegister(params: {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${INVITER_LOCK}, hashtext(${me}))`);
 
-    const account = await tx.query.user.findFirst({ where: eq(user.email, email), columns: { id: true } });
+    const account = await tx.query.user.findFirst({ where: { email }, columns: { id: true } });
     if (account) return { ok: false, reason: "has_account" };
 
     // A used invite with no account behind it is one whose account was since
@@ -160,7 +165,7 @@ export async function inviteToRegister(params: {
     if (written) return { ok: true, invite: { ...written, token } };
 
     // Nothing written: say which rule held it back.
-    const existing = await tx.query.registrationInvites.findFirst({ where: eq(registrationInvites.email, email) });
+    const existing = await tx.query.registrationInvites.findFirst({ where: { email } });
     // `usedAt` here is the race described at the upsert's `setWhere`.
     if (!existing || existing.usedAt) return { ok: false, reason: "has_account" };
     const othersPending =
