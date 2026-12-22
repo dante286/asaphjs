@@ -2,12 +2,18 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth/session";
 import { listCollectionsForUser } from "@/db/queries/collections";
 import { CollectionCard } from "@/components/dashboard/CollectionCard";
+import { InviteCard } from "@/components/dashboard/InviteCard";
+import { dashboardInvites } from "@/lib/invites/dashboard-invites";
+import { emailVerificationAvailable } from "@/lib/auth/email-verification";
 import { Blueprint } from "@/components/ui/Blueprint";
 import { trackedFeatures } from "@/lib/collection-features";
 
 export default async function DashboardPage() {
   const session = await requireSession();
-  const rows = await listCollectionsForUser(session.user.id);
+  const [rows, { invites, hiddenCount }] = await Promise.all([
+    listCollectionsForUser(session.user.id),
+    dashboardInvites(session.user),
+  ]);
 
   const totals = [
     { label: "Collections", value: rows.length },
@@ -55,9 +61,32 @@ export default async function DashboardPage() {
         ))}
       </div>
 
+      {hiddenCount > 0 && (
+        <p role="status" style={{ fontSize: 13, margin: "0 0 22px" }}>
+          {hiddenCount === 1
+            ? "Someone has shared a collection with you. Open the invite link you were sent to add it"
+            : `${hiddenCount} collections have been shared with you. Open the invite links you were sent to add them`}
+          {emailVerificationAvailable() ? (
+            <>
+              , or <Link href="/account">confirm your email address</Link> to see {hiddenCount === 1 ? "it" : "them"} here.
+            </>
+          ) : (
+            "."
+          )}
+        </p>
+      )}
+
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(268px,1fr))", gap: "clamp(18px,2.4vw,30px)" }}>
+        {/* Live invites first, since they're waiting on this person. An expired one
+            can only be read, so it goes after everything that can be opened. */}
+        {invites.filter((invite) => invite.token).map((invite) => (
+          <InviteCard key={invite.collectionId} invite={invite} />
+        ))}
         {rows.map((row) => (
           <CollectionCard key={row.collection.id} row={row} />
+        ))}
+        {invites.filter((invite) => !invite.token).map((invite) => (
+          <InviteCard key={invite.collectionId} invite={invite} />
         ))}
         <Link href="/collections/new" style={{ textDecoration: "none" }}>
           <Blueprint

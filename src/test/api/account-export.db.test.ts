@@ -101,8 +101,8 @@ describe("the CSV export", () => {
 
     const body = await (await csvRoute.GET()).text();
 
-    expect(body).toContain("# Their Shelf");
-    expect(body).toContain("# Mine");
+    expect(body).toContain(`# Their Shelf - Shared by ${other.name}`);
+    expect(body).toMatch(/^# Mine$/m);
     expect(body).toContain("Borrowed reading");
   });
 
@@ -152,6 +152,24 @@ describe("the JSON export", () => {
         items: [{ title: "Chrono Trigger", values: { console: "SNES" } }],
       },
     ]);
+  });
+
+  it("says whose a shared collection is, so two of one name can be told apart", async () => {
+    const other = await createTestUser();
+    await aCollection({ ownerId: owner.id, name: "Comics" });
+    const theirs = await aCollection({ ownerId: other.id, name: "Comics" });
+    const invite = await inviteMember({
+      collectionId: theirs.id,
+      invitedEmail: owner.email,
+      role: "viewer",
+      invitedBy: other.id,
+    });
+    await acceptInvite(invite.inviteToken!, owner.id, owner.email);
+
+    const parsed: { name: string; sharedBy?: string }[] = JSON.parse(await (await jsonRoute.GET()).text());
+
+    expect(parsed.map((c) => c.name)).toEqual(["Comics", "Comics"]);
+    expect(parsed.map((c) => c.sharedBy).filter(Boolean)).toEqual([other.name]);
   });
 
   it("keeps a value's own type rather than stringifying it", async () => {

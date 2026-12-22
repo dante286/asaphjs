@@ -9,6 +9,7 @@ import { TOO_MANY_ATTEMPTS } from "@/lib/auth/rate-limit";
 import { requireSession } from "@/lib/auth/session";
 import { listCollectionsForUser } from "@/db/queries/collections";
 import { listAllItems } from "@/db/queries/items";
+import { collectionTitle } from "@/lib/collection-title";
 import { csvCell, csvSectionHeading } from "@/lib/csv/export";
 import { getFieldValue } from "@/lib/fields/item-values";
 import { isTheme, THEME_COOKIE, THEME_COOKIE_MAX_AGE } from "@/lib/theme";
@@ -172,10 +173,10 @@ export async function exportAllCsvAction() {
   const collectionRows = await listCollectionsForUser(session.user.id);
 
   const parts: string[] = [];
-  for (const { collection } of collectionRows) {
+  for (const { collection, isOwner, ownerName } of collectionRows) {
     const rows = await listAllItems(collection.id);
     const fields = collection.fields;
-    parts.push(csvSectionHeading(collection.name));
+    parts.push(csvSectionHeading(collectionTitle(collection.name, isOwner ? null : ownerName)));
     parts.push(fields.map((f) => csvCell(f.label)).join(","));
     for (const item of rows) {
       const line = fields.map((field, index) => csvCell(getFieldValue(item, field, index)));
@@ -191,10 +192,12 @@ export async function exportAllJsonAction() {
   const collectionRows = await listCollectionsForUser(session.user.id);
 
   const data = await Promise.all(
-    collectionRows.map(async ({ collection }) => {
+    collectionRows.map(async ({ collection, isOwner, ownerName }) => {
       const rows = await listAllItems(collection.id);
       return {
         name: collection.name,
+        // Its own key rather than part of the name: this file is read by programs.
+        ...(isOwner ? {} : { sharedBy: ownerName }),
         templateKey: collection.templateKey,
         fields: collection.fields,
         items: rows,

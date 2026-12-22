@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Blueprint } from "@/components/ui/Blueprint";
 import { timeAgo } from "@/lib/format";
 import { trackedFeatures } from "@/lib/collection-features";
+import { collectionTitle } from "@/lib/collection-title";
 import { sharingLabel } from "@/lib/sharing-label";
 import type { CollectionCardRow } from "@/db/queries/collections";
 
@@ -37,12 +38,9 @@ export function CollectionCard({ row }: { row: CollectionCardRow }) {
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
           <div>
-            <div className="card-kicker">
-              {collection.templateKey ?? "Custom"}
-              {!isOwner && ownerName ? ` · shared by ${ownerName}` : ""}
-            </div>
+            <div className="card-kicker">{collection.templateKey ?? "Custom"}</div>
             <div className="card-title" style={{ fontSize: 22, marginTop: 2 }}>
-              {collection.name}
+              {collectionTitle(collection.name, isOwner ? null : ownerName)}
             </div>
           </div>
           <div style={{ fontFamily: "var(--font-heading)", fontSize: 30, lineHeight: 1, color: "var(--color-accent-700)" }}>

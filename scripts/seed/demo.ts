@@ -145,6 +145,15 @@ const BOARD_GAMES: DemoItem[] = [
   { title: "Brass: Birmingham", values: { series: "Brass" }, verified: true },
 ];
 
+/** demo2's too, shared with demo, so the first account anyone signs in as has a shared shelf on it. */
+const COMICS: DemoItem[] = [
+  { title: "Saga 1", values: { author: "Brian K. Vaughan", series: "Saga" }, verified: true },
+  { title: "Watchmen", values: { author: "Alan Moore" }, verified: true },
+  { title: "Bone: Out from Boneville", values: { author: "Jeff Smith", series: "Bone" }, verified: true },
+  { title: "Paper Girls 1", values: { author: "Brian K. Vaughan", series: "Paper Girls" }, verified: false },
+  { title: "Persepolis", values: { author: "Marjane Satrapi" }, verified: true },
+];
+
 type CollectionSpec = {
   name: string;
   templateKey: string;
@@ -256,6 +265,17 @@ export async function seedDemo() {
     items: BOARD_GAMES,
   });
 
+  const comics = await ensureCollection(demo2User.id, {
+    name: "Comics",
+    templateKey: "comics",
+    templateFields: [
+      "Title:Text", "Author:Text", "Publisher:Text", "Genre:Tags", "Series:Text",
+      "Read:Checkbox", "Progress:Number", "Verified:Checkbox", "Borrower:Text",
+      "Comments:Long text",
+    ],
+    items: COMICS,
+  });
+
   const videoGames = owned.get("Video Games")!;
   const books = owned.get("Books")!;
   const manga = owned.get("Manga")!;
@@ -266,7 +286,8 @@ export async function seedDemo() {
   //   editor  — the fixture for concurrent edits. Two sessions on the same item
   //             is what patchItem's updatedAt check and ConflictError exist for.
   //   viewer  — role enforcement has a subject: editor-only controls should be
-  //             absent for this account, not merely disabled.
+  //             absent for this account, not merely disabled. One each way, so
+  //             demo sees a shelf that isn't theirs too.
   //   pending — /invite/:token reachable directly. Opening it as demo instead of
   //             demo2 exercises the email-mismatch branch on the same token.
   //   expired — the third branch of acceptInviteAction, backdated past the
@@ -286,6 +307,13 @@ export async function seedDemo() {
     role: "viewer",
     invitedBy: demoUser.id,
     acceptedUserId: demo2User.id,
+  });
+  await ensureMembership({
+    collectionId: comics.id,
+    invitedEmail: DEMO_EMAIL,
+    role: "viewer",
+    invitedBy: demo2User.id,
+    acceptedUserId: demoUser.id,
   });
   await ensureMembership({
     collectionId: manga.id,
@@ -317,7 +345,8 @@ export async function seedDemo() {
   console.log(`Demo user:  ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   console.log(`Second user: ${DEMO2_EMAIL} / ${DEMO_PASSWORD}`);
   console.log("");
-  console.log(`  editor on "Video Games", viewer on "Books" — both accepted`);
+  console.log(`  demo2: editor on "Video Games", viewer on "Books" — both accepted`);
+  console.log(`  demo:  viewer on demo2's "Comics" — accepted`);
   console.log(`  pending invite to "Manga":       /invite/${PENDING_INVITE_TOKEN}`);
   console.log(`  expired invite to "Board Games": /invite/${EXPIRED_INVITE_TOKEN}`);
   console.log(`  public link for "Books":         /s/${BOOKS_SHARE_TOKEN}`);
