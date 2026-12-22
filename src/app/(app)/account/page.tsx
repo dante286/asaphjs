@@ -106,6 +106,7 @@ export default async function AccountPage({
           key={row.collection.id}
           collectionId={row.collection.id}
           collectionName={row.collection.name}
+          collectionSlug={row.collection.slug}
           itemCount={row.itemCount}
           shareEnabled={row.collection.shareEnabled}
           shareUrl={row.collection.shareToken ? `${origin}/s/${row.collection.shareToken}` : null}

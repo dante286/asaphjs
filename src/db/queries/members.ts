@@ -116,6 +116,15 @@ export async function inviteMember(params: {
   return existing;
 }
 
+/** Whether anyone has accepted an invite to this collection. Pending invites don't count. */
+export async function hasAcceptedMembers(collectionId: string): Promise<boolean> {
+  const member = await db.query.collectionMembers.findFirst({
+    columns: { collectionId: true },
+    where: and(eq(collectionMembers.collectionId, collectionId), isNotNull(collectionMembers.acceptedAt)),
+  });
+  return Boolean(member);
+}
+
 /** Whether `invitedEmail` has already accepted an invite to this collection. */
 export async function isAcceptedMember(collectionId: string, invitedEmail: string): Promise<boolean> {
   const member = await db.query.collectionMembers.findFirst({

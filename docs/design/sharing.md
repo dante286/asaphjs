@@ -5,6 +5,15 @@ role, and a public read-only link. How to use both is in the
 [user guide](../user-guide.md#sharing-a-collection); this page is why they behave the way
 they do.
 
+## "Private" means nobody else has access
+
+The dashboard card and the collection header take their label from one function,
+`src/lib/sharing-label.ts`. They used to look mostly at the public link, so a collection
+shared by invite said "Private" to its owner, and its page said so to the people it was
+shared with too. The public link still comes first, because it's the widest exposure. After
+that, an accepted invite makes it "Shared" for the owner and "Shared with you" for the member.
+A pending or expired invite grants nothing, so it leaves the label at "Private".
+
 ## Turning a public link off keeps its address
 
 Unticking "Public link" writes `share_enabled = false` and leaves `share_token` alone, so

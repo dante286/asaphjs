@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
 import { getCollectionForUser } from "@/db/queries/collections";
-import { resolveRole } from "@/db/queries/members";
+import { hasAcceptedMembers, resolveRole } from "@/db/queries/members";
 import { getCollectionStats, getBreakdown, pickBreakdownField } from "@/db/queries/stats";
 import { listItems } from "@/db/queries/items";
 import { getViewPreferences } from "@/db/queries/view-preferences";
@@ -25,10 +25,11 @@ export default async function CollectionDetailPage({
   const role = await resolveRole(collection.id, session.user.id);
   if (!role) notFound();
 
-  const [stats, initialItems, initialViewPrefs] = await Promise.all([
+  const [stats, initialItems, initialViewPrefs, hasMembers] = await Promise.all([
     getCollectionStats(collection.id, collection.fields),
     listItems({ collectionId: collection.id }),
     getViewPreferences(session.user.id, collection.id),
+    hasAcceptedMembers(collection.id),
   ]);
 
   const tracked = trackedFeatures(collection.features);
@@ -47,7 +48,7 @@ export default async function CollectionDetailPage({
 
   return (
     <div style={{ maxWidth: 1400, margin: "0 auto", padding: "clamp(18px,3vw,36px) clamp(14px,3vw,32px) 80px" }}>
-      <CollectionHeader collection={collection} role={role} />
+      <CollectionHeader collection={collection} role={role} hasMembers={hasMembers} />
       <StatTiles stats={stats} tracked={tracked} />
       {breakdownField && (
         <BreakdownPanel title={`Items per ${breakdownField.label.toLowerCase()}`} rows={breakdown} />
