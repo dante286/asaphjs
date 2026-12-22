@@ -166,7 +166,12 @@ added.
 ## Sharing a collection
 
 There are two ways to share, and they're independent. Both are on the collection's Sharing
-card in `/account`, and only the collection's owner can use them.
+card in `/account`, and only the collection's owner can use them. Every collection you own
+has a Sharing card, whether or not it's shared yet.
+
+The dashboard and the collection's own page say where it stands: **Private** (only you),
+**Shared** (someone accepted your invite), **Shared with you** (it's someone else's) or
+**Public link on**, which is shown over the others.
 
 ### Invite someone
 

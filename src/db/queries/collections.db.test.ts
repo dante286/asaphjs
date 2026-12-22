@@ -256,6 +256,35 @@ describe("listCollectionsForUser", () => {
     expect(cards[0]).toMatchObject({ isOwner: false, ownerName: other.name });
   });
 
+  it("says whether anyone has accepted an invite, to the owner and the member", async () => {
+    const guest = await createTestUser();
+    const shared = await aCollection({ ownerId: owner.id, name: "Shared" });
+    const pending = await aCollection({ ownerId: owner.id, name: "Pending" });
+    await aCollection({ ownerId: owner.id, name: "Untouched" });
+    // Two items, so a membership join that multiplied rows would show up here.
+    await createItem({ collectionId: shared.id, title: "Chrono Trigger" });
+    await createItem({ collectionId: shared.id, title: "Earthbound" });
+    for (const collection of [shared, pending]) {
+      const invite = await inviteMember({
+        collectionId: collection.id,
+        invitedEmail: guest.email,
+        role: "viewer",
+        invitedBy: owner.id,
+      });
+      if (collection === shared) await acceptInvite(invite.inviteToken!, guest.id, guest.email);
+    }
+
+    const mine = await listCollectionsForUser(owner.id);
+
+    expect(Object.fromEntries(mine.map((c) => [c.collection.name, c.hasMembers]))).toEqual({
+      Shared: true,
+      Pending: false,
+      Untouched: false,
+    });
+    expect(mine.find((c) => c.collection.name === "Shared")?.itemCount).toBe(2);
+    expect(await listCollectionsForUser(guest.id)).toMatchObject([{ isOwner: false, hasMembers: true }]);
+  });
+
   it("leaves out an invite nobody accepted", async () => {
     const other = await createTestUser();
     const theirs = await aCollection({ ownerId: other.id, name: "Their Books" });

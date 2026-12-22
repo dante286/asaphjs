@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { collectionMembers } from "@/db/schema";
 import { updateCollectionSettings } from "./collections";
-import { acceptInvite, inviteMember, listMembers, removeMember, resolveRole, updateMemberRole } from "./members";
+import {
+  acceptInvite,
+  hasAcceptedMembers,
+  inviteMember,
+  listMembers,
+  removeMember,
+  resolveRole,
+  updateMemberRole,
+} from "./members";
 import { aCollection, createTestUser, type TestUser } from "@/test/db/fixtures";
 
 /**
@@ -99,6 +107,22 @@ describe("resolveRole", () => {
 
   it("gives nothing for a collection that doesn't exist", async () => {
     expect(await resolveRole("00000000-0000-0000-0000-000000000000", owner.id)).toBeNull();
+  });
+});
+
+describe("hasAcceptedMembers", () => {
+  it("is true only while someone's invite is accepted", async () => {
+    const guest = await createTestUser();
+    expect(await hasAcceptedMembers(collectionId)).toBe(false);
+
+    const inviteToken = await invite(guest.email);
+    expect(await hasAcceptedMembers(collectionId)).toBe(false);
+
+    await acceptInvite(inviteToken, guest.id, guest.email);
+    expect(await hasAcceptedMembers(collectionId)).toBe(true);
+
+    await removeMember(collectionId, guest.email);
+    expect(await hasAcceptedMembers(collectionId)).toBe(false);
   });
 });
 

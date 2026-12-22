@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Blueprint } from "@/components/ui/Blueprint";
 import { Dialog } from "@/components/ui/Dialog";
@@ -57,6 +58,7 @@ function inviteNotice(result: InviteResult, email: string): { text: string; warn
 export function SharingCard({
   collectionId,
   collectionName,
+  collectionSlug,
   itemCount,
   shareEnabled: initialShareEnabled,
   shareUrl,
@@ -64,6 +66,7 @@ export function SharingCard({
 }: {
   collectionId: string;
   collectionName: string;
+  collectionSlug: string;
   itemCount: number;
   shareEnabled: boolean;
   /**
@@ -185,7 +188,8 @@ export function SharingCard({
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <span style={{ fontFamily: "var(--font-heading)", fontSize: 19 }}>{collectionName}</span>
         <span style={{ fontSize: 11.5, color: "color-mix(in srgb, var(--color-text) 55%, transparent)" }}>
-          {itemCount} item{itemCount === 1 ? "" : "s"}
+          {itemCount} item{itemCount === 1 ? "" : "s"} ·{" "}
+          <Link href={`/collections/${collectionSlug}`}>Open collection</Link>
         </span>
       </div>
       <div style={{ display: "grid", gap: 6 }}>
@@ -234,6 +238,13 @@ export function SharingCard({
           )}
           {rotateError && <span style={{ fontSize: 12, color: "var(--color-danger)" }}>{rotateError}</span>}
         </div>
+        {/* Every owned collection has one of these cards, shared or not, so a card
+            with no address on it has to say why. */}
+        {!shareEnabled && !shareUrl && (
+          <span style={{ fontSize: 11.5, color: "color-mix(in srgb, var(--color-text) 55%, transparent)" }}>
+            The public link is off, so only you and people who accept an invite can open this.
+          </span>
+        )}
         {!shareEnabled && shareUrl && (
           <span style={{ fontSize: 11.5, color: "color-mix(in srgb, var(--color-text) 55%, transparent)" }}>
             The link is off, but its address is remembered — switching it back on hands out the

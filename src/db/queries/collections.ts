@@ -1,4 +1,5 @@
-import { and, desc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db/client";
 import { collections, collectionMembers, items, user } from "@/db/schema";
 import type { FieldDef } from "@/lib/fields/field-def";
@@ -14,6 +15,8 @@ export type CollectionCardRow = {
   lentCount: number;
   /** Items that are both verified and lent out — counted in both of the above. */
   verifiedLentCount: number;
+  /** Whether anyone has accepted an invite to it. Pending invites don't count. */
+  hasMembers: boolean;
 };
 
 /**
@@ -28,6 +31,13 @@ export type CollectionCardRow = {
  */
 const touchedNow = sql`now()`;
 
+/**
+ * Everyone's memberships, where the join in `listCollectionsForUser` holds only
+ * the viewer's own. A subquery on this rather than a second join, which would
+ * multiply the item rows the counts are taken over.
+ */
+const anyMember = alias(collectionMembers, "any_member");
+
 /** One grouped query: every collection the user owns or has accepted access to, with counts. */
 export async function listCollectionsForUser(userId: string): Promise<CollectionCardRow[]> {
   const rows = await db
@@ -38,6 +48,12 @@ export async function listCollectionsForUser(userId: string): Promise<Collection
       verifiedCount: sql<number>`count(*) filter (where ${items.verified})::int`,
       lentCount: sql<number>`count(*) filter (where ${items.borrower} is not null)::int`,
       verifiedLentCount: sql<number>`count(*) filter (where ${items.verified} and ${items.borrower} is not null)::int`,
+      hasMembers: sql<boolean>`${exists(
+        db
+          .select({ one: sql`1` })
+          .from(anyMember)
+          .where(and(eq(anyMember.collectionId, collections.id), isNotNull(anyMember.acceptedAt))),
+      )}`,
     })
     .from(collections)
     .innerJoin(user, eq(user.id, collections.ownerId))

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Blueprint } from "@/components/ui/Blueprint";
 import { timeAgo } from "@/lib/format";
 import { trackedFeatures } from "@/lib/collection-features";
+import { sharingLabel } from "@/lib/sharing-label";
 import type { CollectionCardRow } from "@/db/queries/collections";
 
 export function CollectionCard({ row }: { row: CollectionCardRow }) {
@@ -75,7 +76,7 @@ export function CollectionCard({ row }: { row: CollectionCardRow }) {
           }}
         >
           <span>Updated {timeAgo(collection.updatedAt)}</span>
-          <span>{collection.shareEnabled ? "Public link on" : isOwner ? "Private" : "Shared with you"}</span>
+          <span>{sharingLabel({ shareEnabled: collection.shareEnabled, isOwner, hasMembers: row.hasMembers })}</span>
         </div>
       </Blueprint>
     </Link>
