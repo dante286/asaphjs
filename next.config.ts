@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    // No upgrade reminders for coding agents, and no AGENTS.md section telling
+    // them to act on one. Dependabot proposes the Next.js upgrades here.
+    agentUpgrade: false,
     serverActions: {
       // Sized for a CSV import at the file cap; see src/lib/csv/limits.ts.
       bodySizeLimit: CSV_ACTION_BODY_LIMIT_BYTES,
