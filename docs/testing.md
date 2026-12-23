@@ -85,8 +85,9 @@ takes `FOR UPDATE`; `resolveRole` is the authorization decision the whole app re
 Postgres maintains. None of that means anything against a substitute.
 
 **Real Postgres, not an emulator.** `pg-mem` and PGlite were both considered and neither
-was a safe stand-in — the schema uses generated columns and a `jsonb_path_ops` GIN index, and
-the queries lean on `count(*) filter` and `SELECT ... FOR UPDATE`. `docker-compose.yml`
+was a safe stand-in — the schema uses generated columns and a `jsonb_path_ops` GIN index, the
+queries lean on `count(*) filter` and `SELECT ... FOR UPDATE`, and `dedupe_collection_slugs` is
+a hand-written `DO $$` data migration. `docker-compose.yml`
 already pins `postgres:18-alpine`; CI gets the same image as a service container.
 
 **A template database, cloned per worker.** Migrations run once per `vitest run` into

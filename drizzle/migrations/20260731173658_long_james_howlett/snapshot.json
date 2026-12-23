@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "c8da42ee-0454-4f4e-b36e-2407aa1494bd",
+  "id": "1455a74d-641e-41be-bd5e-cd83e020ed6f",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -40,7 +40,7 @@
         "n|rel|public.session",
         "n|type|public.session",
         "n|rel|public.session_pkey",
-        "n|rel|public.session_token_key"
+        "n|rel|public.session_token_unique"
       ],
       "reads": [
         "n|sch|public"
@@ -60,7 +60,7 @@
         "n|rel|public.user",
         "n|type|public.user",
         "n|rel|public.user_pkey",
-        "n|rel|public.user_email_key"
+        "n|rel|public.user_email_unique"
       ],
       "reads": [
         "n|sch|public"
@@ -119,8 +119,8 @@
         "n|rel|public.collections",
         "n|type|public.collections",
         "n|rel|public.collections_pkey",
-        "n|rel|public.collections_slug_unique",
-        "n|rel|public.collections_share_token_key"
+        "n|rel|public.collections_share_token_unique",
+        "n|rel|public.collections_owner_slug_unique"
       ],
       "reads": [
         "n|sch|public"
@@ -158,8 +158,46 @@
         "e|tbl|public.collection_members",
         "n|rel|public.collection_members",
         "n|type|public.collection_members",
-        "n|rel|public.collection_members_pkey",
-        "n|rel|public.collection_members_invite_token_key"
+        "n|rel|public.collection_members_collection_id_invited_email_pk",
+        "n|rel|public.collection_members_invite_token_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "lookup_lists"
+      ],
+      "writes": [
+        "s|tbl|public.lookup_lists",
+        "n|tbl|public.lookup_lists",
+        "e|tbl|public.lookup_lists",
+        "n|rel|public.lookup_lists",
+        "n|type|public.lookup_lists",
+        "n|rel|public.lookup_lists_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "lookup_values"
+      ],
+      "writes": [
+        "s|tbl|public.lookup_values",
+        "n|tbl|public.lookup_values",
+        "e|tbl|public.lookup_values",
+        "n|rel|public.lookup_values",
+        "n|type|public.lookup_values",
+        "n|rel|public.lookup_values_pkey"
       ],
       "reads": [
         "n|sch|public"
@@ -190,26 +228,6 @@
       "statementTarget": [
         "table",
         "public",
-        "metadata_search_cache"
-      ],
-      "writes": [
-        "s|tbl|public.metadata_search_cache",
-        "n|tbl|public.metadata_search_cache",
-        "e|tbl|public.metadata_search_cache",
-        "n|rel|public.metadata_search_cache",
-        "n|type|public.metadata_search_cache",
-        "n|rel|public.metadata_search_cache_pkey",
-        "n|rel|public.metadata_search_cache_source_query_unique"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
         "import_batches"
       ],
       "writes": [
@@ -219,64 +237,6 @@
         "n|rel|public.import_batches",
         "n|type|public.import_batches",
         "n|rel|public.import_batches_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "view_preferences"
-      ],
-      "writes": [
-        "s|tbl|public.view_preferences",
-        "n|tbl|public.view_preferences",
-        "e|tbl|public.view_preferences",
-        "n|rel|public.view_preferences",
-        "n|type|public.view_preferences",
-        "n|rel|public.view_preferences_pkey"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "registration_invites"
-      ],
-      "writes": [
-        "s|tbl|public.registration_invites",
-        "n|tbl|public.registration_invites",
-        "e|tbl|public.registration_invites",
-        "n|rel|public.registration_invites",
-        "n|type|public.registration_invites",
-        "n|rel|public.registration_invites_pkey",
-        "n|rel|public.registration_invites_token_key"
-      ],
-      "reads": [
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "auth_rate_limits"
-      ],
-      "writes": [
-        "s|tbl|public.auth_rate_limits",
-        "n|tbl|public.auth_rate_limits",
-        "e|tbl|public.auth_rate_limits",
-        "n|rel|public.auth_rate_limits",
-        "n|type|public.auth_rate_limits",
-        "n|rel|public.auth_rate_limits_pkey"
       ],
       "reads": [
         "n|sch|public"
@@ -471,10 +431,10 @@
         "account"
       ],
       "writes": [
-        "s|fk|public.account.account_user_id_user_id_fkey",
-        "n|fk|public.account.account_user_id_user_id_fkey",
-        "e|fk|public.account.account_user_id_user_id_fkey",
-        "n|con|public.account.account_user_id_user_id_fkey"
+        "s|fk|public.account.account_user_id_user_id_fk",
+        "n|fk|public.account.account_user_id_user_id_fk",
+        "e|fk|public.account.account_user_id_user_id_fk",
+        "n|con|public.account.account_user_id_user_id_fk"
       ],
       "reads": [
         "n|tbl|public.account",
@@ -494,10 +454,10 @@
         "session"
       ],
       "writes": [
-        "s|fk|public.session.session_user_id_user_id_fkey",
-        "n|fk|public.session.session_user_id_user_id_fkey",
-        "e|fk|public.session.session_user_id_user_id_fkey",
-        "n|con|public.session.session_user_id_user_id_fkey"
+        "s|fk|public.session.session_user_id_user_id_fk",
+        "n|fk|public.session.session_user_id_user_id_fk",
+        "e|fk|public.session.session_user_id_user_id_fk",
+        "n|con|public.session.session_user_id_user_id_fk"
       ],
       "reads": [
         "n|tbl|public.session",
@@ -517,10 +477,10 @@
         "templates"
       ],
       "writes": [
-        "s|fk|public.templates.templates_owner_id_user_id_fkey",
-        "n|fk|public.templates.templates_owner_id_user_id_fkey",
-        "e|fk|public.templates.templates_owner_id_user_id_fkey",
-        "n|con|public.templates.templates_owner_id_user_id_fkey"
+        "s|fk|public.templates.templates_owner_id_user_id_fk",
+        "n|fk|public.templates.templates_owner_id_user_id_fk",
+        "e|fk|public.templates.templates_owner_id_user_id_fk",
+        "n|con|public.templates.templates_owner_id_user_id_fk"
       ],
       "reads": [
         "n|tbl|public.templates",
@@ -540,10 +500,10 @@
         "collections"
       ],
       "writes": [
-        "s|fk|public.collections.collections_owner_id_user_id_fkey",
-        "n|fk|public.collections.collections_owner_id_user_id_fkey",
-        "e|fk|public.collections.collections_owner_id_user_id_fkey",
-        "n|con|public.collections.collections_owner_id_user_id_fkey"
+        "s|fk|public.collections.collections_owner_id_user_id_fk",
+        "n|fk|public.collections.collections_owner_id_user_id_fk",
+        "e|fk|public.collections.collections_owner_id_user_id_fk",
+        "n|con|public.collections.collections_owner_id_user_id_fk"
       ],
       "reads": [
         "n|tbl|public.collections",
@@ -563,10 +523,10 @@
         "items"
       ],
       "writes": [
-        "s|fk|public.items.items_collection_id_collections_id_fkey",
-        "n|fk|public.items.items_collection_id_collections_id_fkey",
-        "e|fk|public.items.items_collection_id_collections_id_fkey",
-        "n|con|public.items.items_collection_id_collections_id_fkey"
+        "s|fk|public.items.items_collection_id_collections_id_fk",
+        "n|fk|public.items.items_collection_id_collections_id_fk",
+        "e|fk|public.items.items_collection_id_collections_id_fk",
+        "n|con|public.items.items_collection_id_collections_id_fk"
       ],
       "reads": [
         "n|tbl|public.items",
@@ -586,10 +546,10 @@
         "items"
       ],
       "writes": [
-        "s|fk|public.items.items_import_batch_id_import_batches_id_fkey",
-        "n|fk|public.items.items_import_batch_id_import_batches_id_fkey",
-        "e|fk|public.items.items_import_batch_id_import_batches_id_fkey",
-        "n|con|public.items.items_import_batch_id_import_batches_id_fkey"
+        "s|fk|public.items.items_import_batch_id_import_batches_id_fk",
+        "n|fk|public.items.items_import_batch_id_import_batches_id_fk",
+        "e|fk|public.items.items_import_batch_id_import_batches_id_fk",
+        "n|con|public.items.items_import_batch_id_import_batches_id_fk"
       ],
       "reads": [
         "n|tbl|public.items",
@@ -609,10 +569,10 @@
         "collection_members"
       ],
       "writes": [
-        "s|fk|public.collection_members.collection_members_collection_id_collections_id_fkey",
-        "n|fk|public.collection_members.collection_members_collection_id_collections_id_fkey",
-        "e|fk|public.collection_members.collection_members_collection_id_collections_id_fkey",
-        "n|con|public.collection_members.collection_members_collection_id_collections_id_fkey"
+        "s|fk|public.collection_members.collection_members_collection_id_collections_id_fk",
+        "n|fk|public.collection_members.collection_members_collection_id_collections_id_fk",
+        "e|fk|public.collection_members.collection_members_collection_id_collections_id_fk",
+        "n|con|public.collection_members.collection_members_collection_id_collections_id_fk"
       ],
       "reads": [
         "n|tbl|public.collection_members",
@@ -632,10 +592,10 @@
         "collection_members"
       ],
       "writes": [
-        "s|fk|public.collection_members.collection_members_user_id_user_id_fkey",
-        "n|fk|public.collection_members.collection_members_user_id_user_id_fkey",
-        "e|fk|public.collection_members.collection_members_user_id_user_id_fkey",
-        "n|con|public.collection_members.collection_members_user_id_user_id_fkey"
+        "s|fk|public.collection_members.collection_members_user_id_user_id_fk",
+        "n|fk|public.collection_members.collection_members_user_id_user_id_fk",
+        "e|fk|public.collection_members.collection_members_user_id_user_id_fk",
+        "n|con|public.collection_members.collection_members_user_id_user_id_fk"
       ],
       "reads": [
         "n|tbl|public.collection_members",
@@ -655,10 +615,10 @@
         "collection_members"
       ],
       "writes": [
-        "s|fk|public.collection_members.collection_members_invited_by_user_id_fkey",
-        "n|fk|public.collection_members.collection_members_invited_by_user_id_fkey",
-        "e|fk|public.collection_members.collection_members_invited_by_user_id_fkey",
-        "n|con|public.collection_members.collection_members_invited_by_user_id_fkey"
+        "s|fk|public.collection_members.collection_members_invited_by_user_id_fk",
+        "n|fk|public.collection_members.collection_members_invited_by_user_id_fk",
+        "e|fk|public.collection_members.collection_members_invited_by_user_id_fk",
+        "n|con|public.collection_members.collection_members_invited_by_user_id_fk"
       ],
       "reads": [
         "n|tbl|public.collection_members",
@@ -675,13 +635,59 @@
       "statementTarget": [
         "table",
         "public",
+        "lookup_lists"
+      ],
+      "writes": [
+        "s|fk|public.lookup_lists.lookup_lists_owner_id_user_id_fk",
+        "n|fk|public.lookup_lists.lookup_lists_owner_id_user_id_fk",
+        "e|fk|public.lookup_lists.lookup_lists_owner_id_user_id_fk",
+        "n|con|public.lookup_lists.lookup_lists_owner_id_user_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.lookup_lists",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.lookup_lists.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lookup_values"
+      ],
+      "writes": [
+        "s|fk|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk",
+        "n|fk|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk",
+        "e|fk|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk",
+        "n|con|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.lookup_values",
+        "n|sch|public",
+        "n|tbl|public.lookup_lists",
+        "n|sch|public",
+        "n|col|public.lookup_values.list_id",
+        "n|col|public.lookup_lists.id",
+        "e|uniqueness|public.lookup_lists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
         "import_batches"
       ],
       "writes": [
-        "s|fk|public.import_batches.import_batches_collection_id_collections_id_fkey",
-        "n|fk|public.import_batches.import_batches_collection_id_collections_id_fkey",
-        "e|fk|public.import_batches.import_batches_collection_id_collections_id_fkey",
-        "n|con|public.import_batches.import_batches_collection_id_collections_id_fkey"
+        "s|fk|public.import_batches.import_batches_collection_id_collections_id_fk",
+        "n|fk|public.import_batches.import_batches_collection_id_collections_id_fk",
+        "e|fk|public.import_batches.import_batches_collection_id_collections_id_fk",
+        "n|con|public.import_batches.import_batches_collection_id_collections_id_fk"
       ],
       "reads": [
         "n|tbl|public.import_batches",
@@ -691,75 +697,6 @@
         "n|col|public.import_batches.collection_id",
         "n|col|public.collections.id",
         "e|uniqueness|public.collections.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "view_preferences"
-      ],
-      "writes": [
-        "s|fk|public.view_preferences.view_preferences_user_id_user_id_fkey",
-        "n|fk|public.view_preferences.view_preferences_user_id_user_id_fkey",
-        "e|fk|public.view_preferences.view_preferences_user_id_user_id_fkey",
-        "n|con|public.view_preferences.view_preferences_user_id_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.view_preferences",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.view_preferences.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "view_preferences"
-      ],
-      "writes": [
-        "s|fk|public.view_preferences.view_preferences_collection_id_collections_id_fkey",
-        "n|fk|public.view_preferences.view_preferences_collection_id_collections_id_fkey",
-        "e|fk|public.view_preferences.view_preferences_collection_id_collections_id_fkey",
-        "n|con|public.view_preferences.view_preferences_collection_id_collections_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.view_preferences",
-        "n|sch|public",
-        "n|tbl|public.collections",
-        "n|sch|public",
-        "n|col|public.view_preferences.collection_id",
-        "n|col|public.collections.id",
-        "e|uniqueness|public.collections.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "registration_invites"
-      ],
-      "writes": [
-        "s|fk|public.registration_invites.registration_invites_invited_by_user_id_fkey",
-        "n|fk|public.registration_invites.registration_invites_invited_by_user_id_fkey",
-        "e|fk|public.registration_invites.registration_invites_invited_by_user_id_fkey",
-        "n|con|public.registration_invites.registration_invites_invited_by_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.registration_invites",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.registration_invites.invited_by",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
       ]
     }
   ],
@@ -814,37 +751,25 @@
     },
     {
       "schema": "public",
+      "name": "lookup_lists",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "lookup_values",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
       "name": "metadata_cache",
       "isRlsEnabled": false,
       "entityType": "tables"
     },
     {
       "schema": "public",
-      "name": "metadata_search_cache",
-      "isRlsEnabled": false,
-      "entityType": "tables"
-    },
-    {
-      "schema": "public",
       "name": "import_batches",
-      "isRlsEnabled": false,
-      "entityType": "tables"
-    },
-    {
-      "schema": "public",
-      "name": "view_preferences",
-      "isRlsEnabled": false,
-      "entityType": "tables"
-    },
-    {
-      "schema": "public",
-      "name": "registration_invites",
-      "isRlsEnabled": false,
-      "entityType": "tables"
-    },
-    {
-      "schema": "public",
-      "name": "auth_rate_limits",
       "isRlsEnabled": false,
       "entityType": "tables"
     },
@@ -1234,19 +1159,6 @@
       "notNull": false,
       "dimensions": 0,
       "default": "'USD'",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "user",
-      "name": "theme",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'system'",
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -1854,6 +1766,110 @@
     },
     {
       "schema": "public",
+      "table": "lookup_lists",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_lists",
+      "name": "owner_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_lists",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_lists",
+      "name": "name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_values",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_values",
+      "name": "list_id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_values",
+      "name": "label",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_values",
+      "name": "sort",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
       "table": "metadata_cache",
       "name": "id",
       "type": "uuid",
@@ -1907,71 +1923,6 @@
     {
       "schema": "public",
       "table": "metadata_cache",
-      "name": "fetched_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "metadata_search_cache",
-      "name": "id",
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "gen_random_uuid()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "metadata_search_cache",
-      "name": "source",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "metadata_search_cache",
-      "name": "query_normalized",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "metadata_search_cache",
-      "name": "payload",
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "metadata_search_cache",
       "name": "fetched_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
@@ -2062,188 +2013,6 @@
     },
     {
       "schema": "public",
-      "table": "view_preferences",
-      "name": "user_id",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "view_preferences",
-      "name": "collection_id",
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "view_preferences",
-      "name": "column_widths",
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "'{}'",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "view_preferences",
-      "name": "hidden_columns",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 1,
-      "default": "'{}'",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "view_preferences",
-      "name": "updated_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "email",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "token",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "invited_by",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "sent_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "used_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "send_failed_at",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "auth_rate_limits",
-      "name": "key",
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "auth_rate_limits",
-      "name": "count",
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
-      "table": "auth_rate_limits",
-      "name": "window_start",
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "entityType": "columns"
-    },
-    {
-      "schema": "public",
       "table": "account",
       "name": "account_userId_idx",
       "nameExplicit": true,
@@ -2317,7 +2086,7 @@
         }
       ],
       "isUnique": true,
-      "where": "\"owner_id\" is null",
+      "where": "\"templates\".\"owner_id\" is null",
       "with": "",
       "method": "btree",
       "entityType": "indexes"
@@ -2387,7 +2156,7 @@
         }
       ],
       "isUnique": false,
-      "where": "\"borrower\" is not null",
+      "where": "\"items\".\"borrower\" is not null",
       "with": "",
       "method": "btree",
       "entityType": "indexes"
@@ -2435,7 +2204,7 @@
     {
       "schema": "public",
       "table": "account",
-      "name": "account_user_id_user_id_fkey",
+      "name": "account_user_id_user_id_fk",
       "nameExplicit": false,
       "columns": [
         "user_id"
@@ -2452,7 +2221,7 @@
     {
       "schema": "public",
       "table": "session",
-      "name": "session_user_id_user_id_fkey",
+      "name": "session_user_id_user_id_fk",
       "nameExplicit": false,
       "columns": [
         "user_id"
@@ -2469,7 +2238,7 @@
     {
       "schema": "public",
       "table": "templates",
-      "name": "templates_owner_id_user_id_fkey",
+      "name": "templates_owner_id_user_id_fk",
       "nameExplicit": false,
       "columns": [
         "owner_id"
@@ -2486,7 +2255,7 @@
     {
       "schema": "public",
       "table": "collections",
-      "name": "collections_owner_id_user_id_fkey",
+      "name": "collections_owner_id_user_id_fk",
       "nameExplicit": false,
       "columns": [
         "owner_id"
@@ -2503,7 +2272,7 @@
     {
       "schema": "public",
       "table": "items",
-      "name": "items_collection_id_collections_id_fkey",
+      "name": "items_collection_id_collections_id_fk",
       "nameExplicit": false,
       "columns": [
         "collection_id"
@@ -2520,7 +2289,7 @@
     {
       "schema": "public",
       "table": "items",
-      "name": "items_import_batch_id_import_batches_id_fkey",
+      "name": "items_import_batch_id_import_batches_id_fk",
       "nameExplicit": false,
       "columns": [
         "import_batch_id"
@@ -2537,7 +2306,7 @@
     {
       "schema": "public",
       "table": "collection_members",
-      "name": "collection_members_collection_id_collections_id_fkey",
+      "name": "collection_members_collection_id_collections_id_fk",
       "nameExplicit": false,
       "columns": [
         "collection_id"
@@ -2554,7 +2323,7 @@
     {
       "schema": "public",
       "table": "collection_members",
-      "name": "collection_members_user_id_user_id_fkey",
+      "name": "collection_members_user_id_user_id_fk",
       "nameExplicit": false,
       "columns": [
         "user_id"
@@ -2571,7 +2340,7 @@
     {
       "schema": "public",
       "table": "collection_members",
-      "name": "collection_members_invited_by_user_id_fkey",
+      "name": "collection_members_invited_by_user_id_fk",
       "nameExplicit": false,
       "columns": [
         "invited_by"
@@ -2582,13 +2351,47 @@
         "id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_lists",
+      "name": "lookup_lists_owner_id_user_id_fk",
+      "nameExplicit": false,
+      "columns": [
+        "owner_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "user",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_values",
+      "name": "lookup_values_list_id_lookup_lists_id_fk",
+      "nameExplicit": false,
+      "columns": [
+        "list_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "lookup_lists",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "entityType": "fks"
     },
     {
       "schema": "public",
       "table": "import_batches",
-      "name": "import_batches_collection_id_collections_id_fkey",
+      "name": "import_batches_collection_id_collections_id_fk",
       "nameExplicit": false,
       "columns": [
         "collection_id"
@@ -2601,79 +2404,6 @@
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
-    },
-    {
-      "schema": "public",
-      "table": "view_preferences",
-      "name": "view_preferences_user_id_user_id_fkey",
-      "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "entityType": "fks"
-    },
-    {
-      "schema": "public",
-      "table": "view_preferences",
-      "name": "view_preferences_collection_id_collections_id_fkey",
-      "nameExplicit": false,
-      "columns": [
-        "collection_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "collections",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "entityType": "fks"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "registration_invites_invited_by_user_id_fkey",
-      "nameExplicit": false,
-      "columns": [
-        "invited_by"
-      ],
-      "schemaTo": "public",
-      "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "SET NULL",
-      "entityType": "fks"
-    },
-    {
-      "schema": "public",
-      "table": "collection_members",
-      "name": "collection_members_pkey",
-      "columns": [
-        "collection_id",
-        "invited_email"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
-    },
-    {
-      "schema": "public",
-      "table": "view_preferences",
-      "name": "view_preferences_pkey",
-      "columns": [
-        "user_id",
-        "collection_id"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
     },
     {
       "schema": "public",
@@ -2747,8 +2477,19 @@
     },
     {
       "schema": "public",
-      "table": "metadata_cache",
-      "name": "metadata_cache_pkey",
+      "table": "collection_members",
+      "name": "collection_members_collection_id_invited_email_pk",
+      "columns": [
+        "collection_id",
+        "invited_email"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "lookup_lists",
+      "name": "lookup_lists_pkey",
       "columns": [
         "id"
       ],
@@ -2757,8 +2498,18 @@
     },
     {
       "schema": "public",
-      "table": "metadata_search_cache",
-      "name": "metadata_search_cache_pkey",
+      "table": "lookup_values",
+      "name": "lookup_values_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "metadata_cache",
+      "name": "metadata_cache_pkey",
       "columns": [
         "id"
       ],
@@ -2777,23 +2528,25 @@
     },
     {
       "schema": "public",
-      "table": "registration_invites",
-      "name": "registration_invites_pkey",
-      "columns": [
-        "email"
-      ],
+      "table": "session",
+      "name": "session_token_unique",
       "nameExplicit": false,
-      "entityType": "pks"
+      "columns": [
+        "token"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
     },
     {
       "schema": "public",
-      "table": "auth_rate_limits",
-      "name": "auth_rate_limits_pkey",
-      "columns": [
-        "key"
-      ],
+      "table": "user",
+      "name": "user_email_unique",
       "nameExplicit": false,
-      "entityType": "pks"
+      "columns": [
+        "email"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
     },
     {
       "schema": "public",
@@ -2810,10 +2563,33 @@
     {
       "schema": "public",
       "table": "collections",
-      "name": "collections_slug_unique",
+      "name": "collections_share_token_unique",
+      "nameExplicit": false,
+      "columns": [
+        "share_token"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "collections",
+      "name": "collections_owner_slug_unique",
       "nameExplicit": true,
       "columns": [
+        "owner_id",
         "slug"
+      ],
+      "nullsNotDistinct": false,
+      "entityType": "uniques"
+    },
+    {
+      "schema": "public",
+      "table": "collection_members",
+      "name": "collection_members_invite_token_unique",
+      "nameExplicit": false,
+      "columns": [
+        "invite_token"
       ],
       "nullsNotDistinct": false,
       "entityType": "uniques"
@@ -2832,90 +2608,23 @@
     },
     {
       "schema": "public",
-      "table": "metadata_search_cache",
-      "name": "metadata_search_cache_source_query_unique",
-      "nameExplicit": true,
-      "columns": [
-        "source",
-        "query_normalized"
-      ],
-      "nullsNotDistinct": false,
-      "entityType": "uniques"
-    },
-    {
-      "schema": "public",
-      "table": "session",
-      "name": "session_token_key",
-      "nameExplicit": false,
-      "columns": [
-        "token"
-      ],
-      "nullsNotDistinct": false,
-      "entityType": "uniques"
-    },
-    {
-      "schema": "public",
-      "table": "user",
-      "name": "user_email_key",
-      "nameExplicit": false,
-      "columns": [
-        "email"
-      ],
-      "nullsNotDistinct": false,
-      "entityType": "uniques"
-    },
-    {
-      "schema": "public",
-      "table": "collections",
-      "name": "collections_share_token_key",
-      "nameExplicit": false,
-      "columns": [
-        "share_token"
-      ],
-      "nullsNotDistinct": false,
-      "entityType": "uniques"
-    },
-    {
-      "schema": "public",
-      "table": "collection_members",
-      "name": "collection_members_invite_token_key",
-      "nameExplicit": false,
-      "columns": [
-        "invite_token"
-      ],
-      "nullsNotDistinct": false,
-      "entityType": "uniques"
-    },
-    {
-      "schema": "public",
-      "table": "registration_invites",
-      "name": "registration_invites_token_key",
-      "nameExplicit": false,
-      "columns": [
-        "token"
-      ],
-      "nullsNotDistinct": false,
-      "entityType": "uniques"
-    },
-    {
-      "schema": "public",
       "table": "collections",
       "name": "collections_default_view_check",
-      "value": "\"default_view\" in ('covers','table')",
+      "value": "\"collections\".\"default_view\" in ('covers','table')",
       "entityType": "checks"
     },
     {
       "schema": "public",
       "table": "collection_members",
       "name": "collection_members_role_check",
-      "value": "\"role\" in ('viewer','editor')",
+      "value": "\"collection_members\".\"role\" in ('viewer','editor')",
       "entityType": "checks"
     },
     {
       "schema": "public",
       "table": "import_batches",
       "name": "import_batches_status_check",
-      "value": "\"status\" in ('staged','committed','rolled_back')",
+      "value": "\"import_batches\".\"status\" in ('staged','committed','rolled_back')",
       "entityType": "checks"
     }
   ]

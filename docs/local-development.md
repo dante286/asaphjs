@@ -152,11 +152,6 @@ Schema changes go through `npm run db:generate`, which writes a migration into
 `drizzle/migrations/` to be committed alongside the change. `db:push` is a local convenience
 that leaves no migration behind, so nothing it does can reach another database.
 
-The history starts at a single `baseline` migration, which replaced the eleven before it. If
-`db:migrate` says it found migrations that "do not match any local migration", your database
-predates that: follow [Upgrading to 0.1.5](self-hosting.md#upgrading-to-015), or drop and
-recreate the database if you don't need what's in it.
-
 A template change needs `npm run db:seed` to take effect, and only reaches collections
 created afterwards: existing shelves keep the columns they were made with, so adding a field
 to one is a manual custom-field add.

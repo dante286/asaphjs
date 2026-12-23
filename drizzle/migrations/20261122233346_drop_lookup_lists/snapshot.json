@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c418bafe-2a50-436b-b200-e63acb2e1c59",
+  "prevIds": [
+    "296454a5-589d-47f2-9800-1252fa94ef44"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lookup_values"
+      ],
+      "writes": [
+        "s|fk|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk",
+        "n|fk|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk",
+        "e|fk|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk",
+        "n|con|public.lookup_values.lookup_values_list_id_lookup_lists_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.lookup_values",
+        "n|sch|public",
+        "e|col|public.lookup_values.list_id"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "lookup_lists"
+      ],
+      "writes": [
+        "s|tbl|public.lookup_lists",
+        "n|tbl|public.lookup_lists",
+        "e|tbl|public.lookup_lists",
+        "n|rel|public.lookup_lists",
+        "n|type|public.lookup_lists"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "lookup_values"
+      ],
+      "writes": [
+        "s|tbl|public.lookup_values",
+        "n|tbl|public.lookup_values",
+        "e|tbl|public.lookup_values",
+        "n|rel|public.lookup_values",
+        "n|type|public.lookup_values"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"lookup_lists\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"lookup_values\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_lists\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_lists\",\"owner_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_lists\",\"key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_lists\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_values\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_values\",\"list_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_values\",\"label\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"lookup_values\",\"sort\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"lookup_lists\",\"lookup_lists_owner_id_user_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"lookup_values\",\"lookup_values_list_id_lookup_lists_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"lookup_lists\",\"lookup_lists_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"lookup_values\",\"lookup_values_pkey\"]"
+    }
+  ]
+}
