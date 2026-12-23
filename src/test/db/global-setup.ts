@@ -61,10 +61,9 @@ export async function setup(): Promise<void> {
   const templateUrl = urlFor(TEMPLATE_DB);
   const pool = new Pool({ connectionString: templateUrl });
   try {
-    // The migration files, applied to an empty database. Nothing else
-    // proves meta/_journal.json is consistent with them, which is why CI runs
-    // this tier at all rather than only the specs.
-    await migrate(drizzle(pool), { migrationsFolder: "drizzle/migrations" });
+    // The migration files, applied to an empty database, so the specs run on
+    // what `db:migrate` builds rather than on the schema files' word for it.
+    await migrate(drizzle({ client: pool }), { migrationsFolder: "drizzle/migrations" });
   } finally {
     await pool.end();
   }

@@ -1,0 +1,153 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c6fc0b38-7285-4031-9ebd-137c9dd77637",
+  "prevIds": [
+    "d509d9f4-c393-4bb4-80e1-51dbf8d53a93"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "templates",
+        "templates_system_key_idx"
+      ],
+      "writes": [
+        "s|idx|public.templates_system_key_idx",
+        "n|idx|public.templates_system_key_idx",
+        "e|idx|public.templates_system_key_idx",
+        "n|rel|public.templates_system_key_idx"
+      ],
+      "reads": [
+        "n|tbl|public.templates",
+        "n|sch|public",
+        "n|col|public.templates.key"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "5274cce671e0e2e1"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "items_borrowed_idx"
+      ],
+      "writes": [
+        "s|idx|public.items_borrowed_idx",
+        "n|idx|public.items_borrowed_idx",
+        "e|idx|public.items_borrowed_idx",
+        "n|rel|public.items_borrowed_idx"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.collection_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "b9d80245f78386ab"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "collections"
+      ],
+      "writes": [
+        "s|ck|public.collections.collections_default_view_check"
+      ],
+      "reads": [
+        "n|tbl|public.collections",
+        "n|sch|public",
+        "n|col|public.collections.default_view",
+        "e|col|public.collections.default_view"
+      ],
+      "sqlHash": "2a03306fa6eedcf7"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "collection_members"
+      ],
+      "writes": [
+        "s|ck|public.collection_members.collection_members_role_check"
+      ],
+      "reads": [
+        "n|tbl|public.collection_members",
+        "n|sch|public",
+        "n|col|public.collection_members.role",
+        "e|col|public.collection_members.role"
+      ],
+      "sqlHash": "8fb6a81e2ff03a67"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "import_batches"
+      ],
+      "writes": [
+        "s|ck|public.import_batches.import_batches_status_check"
+      ],
+      "reads": [
+        "n|tbl|public.import_batches",
+        "n|sch|public",
+        "n|col|public.import_batches.status",
+        "e|col|public.import_batches.status"
+      ],
+      "sqlHash": "7c60a0145c93b1a5"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"templates_system_key_idx\"]",
+      "set": {
+        "where": "\"owner_id\" is null"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"items_borrowed_idx\"]",
+      "set": {
+        "where": "\"borrower\" is not null"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"collections\",\"collections_slug_unique\"]",
+      "set": {
+        "nameExplicit": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"collections\",\"collections_default_view_check\"]",
+      "set": {
+        "value": "\"default_view\" in ('covers','table')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"collection_members\",\"collection_members_role_check\"]",
+      "set": {
+        "value": "\"role\" in ('viewer','editor')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"import_batches\",\"import_batches_status_check\"]",
+      "set": {
+        "value": "\"status\" in ('staged','committed','rolled_back')"
+      }
+    }
+  ]
+}

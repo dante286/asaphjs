@@ -199,7 +199,7 @@ describe("registration with an invite token", () => {
     // the inbox: no separate confirmation is asked for.
     expect(user.emailVerified).toBe(true);
     const { db } = await import("@/db/client");
-    const invite = await db.query.registrationInvites.findFirst({ where: eq(registrationInvites.email, EMAIL) });
+    const invite = await db.query.registrationInvites.findFirst({ where: { email: EMAIL } });
     expect(invite?.usedAt).toBeInstanceOf(Date);
   });
 

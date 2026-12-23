@@ -1,7 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
-import { user as userTable } from "@/db/schema";
 import { clearRateLimit } from "@/db/queries/auth-rate-limits";
 import { createTestUser, TEST_PASSWORD } from "@/test/db/fixtures";
 import { signedInAs } from "@/test/db/session";
@@ -53,7 +51,7 @@ function linkFromMail(): string {
 }
 
 async function emailVerified(id: string): Promise<boolean> {
-  const row = await db.query.user.findFirst({ where: eq(userTable.id, id) });
+  const row = await db.query.user.findFirst({ where: { id } });
   return row!.emailVerified;
 }
 

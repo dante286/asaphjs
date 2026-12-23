@@ -1,0 +1,221 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "31abecc1-9268-458d-b05e-a36ec327512d",
+  "prevIds": [
+    "1455a74d-641e-41be-bd5e-cd83e020ed6f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "view_preferences"
+      ],
+      "writes": [
+        "s|tbl|public.view_preferences",
+        "n|tbl|public.view_preferences",
+        "e|tbl|public.view_preferences",
+        "n|rel|public.view_preferences",
+        "n|type|public.view_preferences",
+        "n|rel|public.view_preferences_user_id_collection_id_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "view_preferences"
+      ],
+      "writes": [
+        "s|fk|public.view_preferences.view_preferences_user_id_user_id_fk",
+        "n|fk|public.view_preferences.view_preferences_user_id_user_id_fk",
+        "e|fk|public.view_preferences.view_preferences_user_id_user_id_fk",
+        "n|con|public.view_preferences.view_preferences_user_id_user_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.view_preferences",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.view_preferences.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "view_preferences"
+      ],
+      "writes": [
+        "s|fk|public.view_preferences.view_preferences_collection_id_collections_id_fk",
+        "n|fk|public.view_preferences.view_preferences_collection_id_collections_id_fk",
+        "e|fk|public.view_preferences.view_preferences_collection_id_collections_id_fk",
+        "n|con|public.view_preferences.view_preferences_collection_id_collections_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.view_preferences",
+        "n|sch|public",
+        "n|tbl|public.collections",
+        "n|sch|public",
+        "n|col|public.view_preferences.collection_id",
+        "n|col|public.collections.id",
+        "e|uniqueness|public.collections.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "view_preferences",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "collection_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "column_widths",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "hidden_columns",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "view_preferences_user_id_user_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "view_preferences_collection_id_collections_id_fk",
+        "nameExplicit": false,
+        "columns": [
+          "collection_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "collections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "view_preferences",
+        "name": "view_preferences_user_id_collection_id_pk",
+        "columns": [
+          "user_id",
+          "collection_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

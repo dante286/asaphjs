@@ -1,10 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db/client";
 import { createCollection } from "@/db/queries/collections";
-import { registrationInvites, templates, user as userTable } from "@/db/schema";
+import { registrationInvites, user as userTable } from "@/db/schema";
 import { auth } from "@/lib/auth/auth";
 import { UPLOAD_URL_PREFIX, thumbNameFor } from "@/lib/uploads/urls";
 import type { FieldDef } from "@/lib/fields/field-def";
@@ -141,7 +141,7 @@ export function aCollection(params: {
 /** The system template the seed put in the template database, by its slugified key. */
 export async function systemTemplate(key: string) {
   const row = await db.query.templates.findFirst({
-    where: and(eq(templates.key, key)),
+    where: { key },
   });
   if (!row) throw new Error(`No system template seeded for "${key}"`);
   return row;

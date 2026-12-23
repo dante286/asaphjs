@@ -282,7 +282,7 @@ forever; the unlinks themselves stay best-effort, so an already-missing file doe
 anyone leaving.
 
 **`collection_members.invited_by` needed an `on delete` action for any of this to work**
-(migration `0005`). It had none, so it defaulted to `no action` — and account deletion then
+(migration `invited_by_set_null`). It had none, so it defaulted to `no action` — and account deletion then
 failed outright for any owner who had ever sent an invite. Deleting the `user` does cascade
 to `collections` and on to these rows, but Postgres fires both referential triggers as
 after-row triggers on the same statement in constraint-name order, and

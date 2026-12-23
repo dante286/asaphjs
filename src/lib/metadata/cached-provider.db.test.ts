@@ -159,16 +159,13 @@ async function staleTheHydrateRow(source: ProviderKey, sourceId: string): Promis
 
 function searchRow(source: ProviderKey, query: string) {
   return db.query.metadataSearchCache.findFirst({
-    where: and(
-      eq(metadataSearchCache.source, source),
-      eq(metadataSearchCache.queryNormalized, normalized(query)),
-    ),
+    where: { source, queryNormalized: normalized(query) },
   });
 }
 
 function hydrateRow(source: ProviderKey, sourceId: string) {
   return db.query.metadataCache.findFirst({
-    where: and(eq(metadataCache.source, source), eq(metadataCache.sourceId, sourceId)),
+    where: { source, sourceId },
   });
 }
 

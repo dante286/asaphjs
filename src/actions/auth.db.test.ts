@@ -189,7 +189,7 @@ describe("signUpAction", () => {
     );
 
     expect(digest).toBe("NEXT_REDIRECT;replace;/;307;");
-    expect(await db.query.user.findFirst({ where: (u, { eq }) => eq(u.email, "new-arrival@asaph.test") }))
+    expect(await db.query.user.findFirst({ where: { email: "new-arrival@asaph.test" } }))
       .toMatchObject({ name: "New Arrival" });
   });
 
@@ -261,7 +261,7 @@ describe("signUpAction", () => {
 
     // `name` is not null in the schema, so the fallback is what keeps a blank
     // optional field from failing the insert.
-    expect(await db.query.user.findFirst({ where: (u, { eq }) => eq(u.email, "anonymous@asaph.test") }))
+    expect(await db.query.user.findFirst({ where: { email: "anonymous@asaph.test" } }))
       .toMatchObject({ name: "anonymous@asaph.test" });
   });
 
@@ -381,11 +381,11 @@ describe("signUpWithInviteAction", () => {
   }
 
   function invite() {
-    return db.query.registrationInvites.findFirst({ where: eq(registrationInvites.email, EMAIL) });
+    return db.query.registrationInvites.findFirst({ where: { email: EMAIL } });
   }
 
   async function accountsFor(email: string) {
-    return db.query.user.findMany({ where: (u, { eq }) => eq(u.email, email) });
+    return db.query.user.findMany({ where: { email } });
   }
 
   it("registers the invited address, whatever email the form posts, and uses the invite", async () => {

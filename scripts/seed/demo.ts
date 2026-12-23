@@ -1,6 +1,5 @@
 import { nanoid } from "nanoid";
 import { hashPassword } from "better-auth/crypto";
-import { eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { collectionMembers } from "@/db/schema";
 import { user, account } from "@/db/schema/auth";
@@ -34,7 +33,7 @@ async function ensureUser(params: {
   timeZone: string;
   currency: string;
 }) {
-  const existing = await db.query.user.findFirst({ where: eq(user.email, params.email) });
+  const existing = await db.query.user.findFirst({ where: { email: params.email } });
   if (existing) return existing;
 
   const now = new Date();
@@ -167,7 +166,7 @@ type CollectionSpec = {
  */
 async function ensureCollection(ownerId: string, spec: CollectionSpec) {
   const existing = await db.query.collections.findFirst({
-    where: (c, { eq: eqOp, and: andOp }) => andOp(eqOp(c.ownerId, ownerId), eqOp(c.name, spec.name)),
+    where: { ownerId, name: spec.name },
   });
   if (existing) {
     console.log(`Skipping "${spec.name}" — already there.`);

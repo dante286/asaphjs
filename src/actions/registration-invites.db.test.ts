@@ -63,7 +63,7 @@ afterEach(() => {
 });
 
 function row(email: string) {
-  return db.query.registrationInvites.findFirst({ where: eq(registrationInvites.email, email) });
+  return db.query.registrationInvites.findFirst({ where: { email } });
 }
 
 /** Moves an invite's `sent_at` back, which is how far the clock has moved for it. */

@@ -1,0 +1,44 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bdbe8dfd-97b1-4ec8-a95b-dc142f968c18",
+  "prevIds": [
+    "5c4e7fd0-04af-432e-b0bb-0dee2ac13af4"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "collection_members"
+      ],
+      "writes": [
+        "s|fk|public.collection_members.collection_members_invited_by_user_id_fk",
+        "n|fk|public.collection_members.collection_members_invited_by_user_id_fk",
+        "e|fk|public.collection_members.collection_members_invited_by_user_id_fk",
+        "n|con|public.collection_members.collection_members_invited_by_user_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.collection_members",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.collection_members.invited_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ],
+      "sqlHash": "fcafb62488116e13"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"collection_members\",\"collection_members_invited_by_user_id_fk\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    }
+  ]
+}

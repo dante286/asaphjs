@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db/client";
 import { collectionMembers, collections, user } from "@/db/schema";
@@ -11,7 +11,7 @@ export async function resolveRole(
   token?: string | null,
 ): Promise<Role> {
   const collection = await db.query.collections.findFirst({
-    where: eq(collections.id, collectionId),
+    where: { id: collectionId },
   });
   if (!collection) return null;
 
@@ -19,11 +19,7 @@ export async function resolveRole(
 
   if (userId) {
     const membership = await db.query.collectionMembers.findFirst({
-      where: and(
-        eq(collectionMembers.collectionId, collectionId),
-        eq(collectionMembers.userId, userId),
-        isNotNull(collectionMembers.acceptedAt),
-      ),
+      where: { collectionId, userId, acceptedAt: { isNotNull: true } },
     });
     if (membership) return membership.role as Role;
   }
@@ -136,10 +132,7 @@ export async function inviteMember(params: {
 
   // The conflict was an accepted member, so nothing was written.
   const existing = await db.query.collectionMembers.findFirst({
-    where: and(
-      eq(collectionMembers.collectionId, params.collectionId),
-      eq(collectionMembers.invitedEmail, params.invitedEmail.toLowerCase()),
-    ),
+    where: { collectionId: params.collectionId, invitedEmail: params.invitedEmail.toLowerCase() },
   });
   // Only if they were removed in the instant between the two statements.
   if (!existing) throw new Error("That member changed while inviting them. Try again.");
@@ -150,7 +143,7 @@ export async function inviteMember(params: {
 export async function hasAcceptedMembers(collectionId: string): Promise<boolean> {
   const member = await db.query.collectionMembers.findFirst({
     columns: { collectionId: true },
-    where: and(eq(collectionMembers.collectionId, collectionId), isNotNull(collectionMembers.acceptedAt)),
+    where: { collectionId, acceptedAt: { isNotNull: true } },
   });
   return Boolean(member);
 }
@@ -159,10 +152,7 @@ export async function hasAcceptedMembers(collectionId: string): Promise<boolean>
 export async function isAcceptedMember(collectionId: string, invitedEmail: string): Promise<boolean> {
   const member = await db.query.collectionMembers.findFirst({
     columns: { acceptedAt: true },
-    where: and(
-      eq(collectionMembers.collectionId, collectionId),
-      eq(collectionMembers.invitedEmail, invitedEmail.toLowerCase()),
-    ),
+    where: { collectionId, invitedEmail: invitedEmail.toLowerCase() },
   });
   return Boolean(member?.acceptedAt);
 }
@@ -196,7 +186,7 @@ export async function removeMember(collectionId: string, invitedEmail: string) {
 
 export async function acceptInvite(token: string, acceptingUserId: string, acceptingEmail: string) {
   const invite = await db.query.collectionMembers.findFirst({
-    where: eq(collectionMembers.inviteToken, token),
+    where: { inviteToken: token },
   });
   if (!invite) return { ok: false as const, reason: "not_found" as const };
   if (invite.invitedEmail.toLowerCase() !== acceptingEmail.toLowerCase()) {

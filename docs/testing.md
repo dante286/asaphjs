@@ -85,9 +85,9 @@ takes `FOR UPDATE`; `resolveRole` is the authorization decision the whole app re
 Postgres maintains. None of that means anything against a substitute.
 
 **Real Postgres, not an emulator.** `pg-mem` and PGlite were both considered and neither
-survives migration `0000` — the schema uses generated columns, a `jsonb_path_ops` GIN
-index, `count(*) filter`, `SELECT ... FOR UPDATE`, and `0003` is a hand-written `DO $$`
-data migration. Emulation would fail before the first test ran. `docker-compose.yml`
+was a safe stand-in — the schema uses generated columns and a `jsonb_path_ops` GIN index, the
+queries lean on `count(*) filter` and `SELECT ... FOR UPDATE`, and `dedupe_collection_slugs` is
+a hand-written `DO $$` data migration. `docker-compose.yml`
 already pins `postgres:18-alpine`; CI gets the same image as a service container.
 
 **A template database, cloned per worker.** Migrations run once per `vitest run` into
@@ -165,8 +165,9 @@ for what it checks and how it divides labour with `npm run lookup:check`.
 
 CI runs all of this as its own job against a `postgres:18-alpine` service container with no
 secrets, and applies the migrations to an empty database as a separate step before any spec
-runs — nothing else proves `drizzle/migrations/meta/_journal.json` is consistent with the
-files beside it.
+runs. It also runs `db:generate` and fails if that writes anything, which is what catches a
+schema change committed without its migration. (`drizzle-kit check` only warns about that and
+still exits 0.)
 
 ## The smoke tier
 
