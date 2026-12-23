@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Blueprint } from "@/components/ui/Blueprint";
@@ -35,7 +35,8 @@ import {
 } from "@/lib/api/items-pages";
 import { saveViewPrefs, type ViewPrefs } from "@/lib/api/view-prefs-client";
 import { itemsQueryPrefix, markItemsStale } from "@/lib/api/items-cache";
-import { buildPatchForField } from "@/lib/fields/item-values";
+import { blanksTitle, buildPatchForField, mergeItemPatches } from "@/lib/fields/item-values";
+import type { ItemPatch } from "@/db/queries/items";
 import type { FieldDef } from "@/lib/fields/field-def";
 import type { LookupConfig } from "@/lib/metadata/lookup-config";
 import type { TrackedFeatures } from "@/lib/collection-features";
@@ -77,7 +78,8 @@ export function ItemsExplorer({
   const [rowResets, setRowResets] = useState<Record<string, number>>({});
   const [columnWidths, setColumnWidths] = useState<Record<string, number>>(initialViewPrefs.columnWidths);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>(initialViewPrefs.hiddenColumns);
-  const debounceTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  // Debounced edits not sent yet, by item and field.
+  const pendingEdits = useRef<Map<string, { timer: ReturnType<typeof setTimeout>; item: Item; patch: ItemPatch }>>(new Map());
 
   const viewPrefsMutation = useMutation({
     mutationFn: (patch: Parameters<typeof saveViewPrefs>[1]) => saveViewPrefs(collectionId, patch),
@@ -232,20 +234,53 @@ export function ItemsExplorer({
     const patch = buildPatchForField(field, index, value);
     const key = `${item.id}:${field.id}`;
 
+    const existing = pendingEdits.current.get(key);
+    if (existing) clearTimeout(existing.timer);
+    pendingEdits.current.delete(key);
+    // Cleared on the way to typing another one. The old title stands until then.
+    if (blanksTitle(patch)) return;
+
     if (DEBOUNCED_TYPES.has(field.type)) {
-      const existing = debounceTimers.current.get(key);
-      if (existing) clearTimeout(existing);
-      debounceTimers.current.set(
-        key,
-        setTimeout(() => {
+      pendingEdits.current.set(key, {
+        item,
+        patch,
+        timer: setTimeout(() => {
+          pendingEdits.current.delete(key);
           patchMutation.mutate({ item, patch });
-          debounceTimers.current.delete(key);
         }, DEBOUNCE_MS),
-      );
+      });
     } else {
       patchMutation.mutate({ item, patch });
     }
   }
+
+  // Closing the tab inside the debounce window sends what was typed rather than
+  // dropping it with the timer. Straight to the API, one request per row: the
+  // mutation's queue would wait for answers this page won't be here to get.
+  // (A click to another page in the app needs none of this; the timers survive.)
+  useEffect(() => {
+    const pending = pendingEdits.current;
+    const onPageHide = () => {
+      const byItem = new Map<string, { item: Item; patch: ItemPatch }>();
+      for (const { timer, item, patch } of pending.values()) {
+        clearTimeout(timer);
+        const earlier = byItem.get(item.id);
+        byItem.set(item.id, { item, patch: earlier ? mergeItemPatches(earlier.patch, patch) : patch });
+      }
+      pending.clear();
+      for (const { item, patch } of byItem.values()) {
+        const lists = queryClient.getQueriesData<ItemsPages>({ queryKey: itemsQueryPrefix(collectionId) });
+        const cached = lists.map(([, list]) => findRow(list, item.id)?.updatedAt ?? "").reduce((a, b) => (a > b ? a : b), "");
+        patchItemRequest(collectionId, item.id, patch, cached || item.updatedAt, { keepalive: true })
+          // Either way the lists are behind, if the page turns out to come back
+          // (the browser can restore it from memory).
+          .catch(() => {})
+          .finally(() => queryClient.invalidateQueries({ queryKey: itemsQueryPrefix(collectionId) }));
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, [collectionId, queryClient]);
 
   const rowCountLabel = describeRowCount(items.length, total, hasNextPage);
 

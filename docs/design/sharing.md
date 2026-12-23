@@ -44,7 +44,8 @@ and why the displayed URL changes under a rotation without the card tracking a t
 
 Inviting someone from the Sharing card writes the membership row and then mails the
 invitee: who invited them, to which collection, whether they can view or edit, the link,
-and that it expires in 14 days. The link is absolute and built from `requestOrigin()`,
+and that it expires in 14 days. The link is absolute and built from `inviteLinkOrigin()`
+(`BETTER_AUTH_URL` when it names a public origin, otherwise `requestOrigin()`),
 like a share link and for the same reason: the image has no origin of its own. The 14 is
 `INVITE_TTL_DAYS` in `src/db/queries/members.ts`, the same constant `acceptInvite`
 checks, so the email can't promise a window the server doesn't keep.

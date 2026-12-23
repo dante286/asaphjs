@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getCollectionByShareToken } from "@/db/queries/collections";
-import { listItems, stripItemsForPublic } from "@/db/queries/items";
+import { listItems, stripItemsForPublic, verifiedIsPrivate } from "@/db/queries/items";
 import { PublicItemsList } from "@/components/collection/PublicItemsList";
 import { toClientItem } from "@/lib/api/items-client";
 import { Tag } from "@/components/ui/Tag";
@@ -19,6 +19,7 @@ export default async function PublicSharePage({ params }: { params: Promise<{ to
   // rest through the items API with this token.
   const firstPage = await listItems({ collectionId: collection.id });
   const { total } = firstPage;
+  const tracked = trackedFeatures(collection.features);
   const publicFields = collection.fields.filter((f) => !f.private);
   const initialData = {
     ...firstPage,
@@ -49,7 +50,7 @@ export default async function PublicSharePage({ params }: { params: Promise<{ to
           fields={publicFields}
           defaultView={collection.defaultView === "table" ? "table" : "covers"}
           initialData={initialData}
-          tracked={trackedFeatures(collection.features)}
+          tracked={{ ...tracked, verified: tracked.verified && !verifiedIsPrivate(collection.fields) }}
         />
       </div>
     </div>

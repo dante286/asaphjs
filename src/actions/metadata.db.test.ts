@@ -397,3 +397,33 @@ describe("previewLookupForDraftAction", () => {
     ).rejects.toThrow("Not authorized.");
   });
 });
+
+describe("what a lookup will take", () => {
+  it("refuses a source id that isn't a string", async () => {
+    // Something for a filter to find: an empty cache would refuse this by accident.
+    await actions.previewLookupForDraftAction({ collectionId, sourceId: OL_WORK_KEY });
+
+    await expect(
+      actions.previewLookupForDraftAction({ collectionId, sourceId: { isNotNull: true } as unknown as string }),
+    ).rejects.toThrow();
+  });
+
+  it("stops one person's lookups at the limit, and nobody else's", async () => {
+    const { db } = await import("@/db/client");
+    const { authRateLimits } = await import("@/db/schema");
+    const { HYDRATE_LIMIT } = await import("@/lib/metadata/hydrate-limit");
+    await db.insert(authRateLimits).values({ key: `hydrate:user:${owner.id}`, count: HYDRATE_LIMIT.max });
+
+    await expect(actions.previewLookupForDraftAction({ collectionId, sourceId: OL_WORK_KEY })).rejects.toThrow(
+      "Wait a minute",
+    );
+
+    const other = await createTestUser();
+    const theirs = await aCollection({ ownerId: other.id, name: "Novels", fields: FIELDS });
+    await updateCollectionSettings(theirs.id, { features: { lookup: "openlibrary" } });
+    signedInAs(other);
+    await expect(
+      actions.previewLookupForDraftAction({ collectionId: theirs.id, sourceId: OL_WORK_KEY }),
+    ).resolves.toMatchObject({ filled: expect.arrayContaining(["Author"]) });
+  });
+});

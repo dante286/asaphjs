@@ -7,7 +7,14 @@ import { z } from "zod";
  */
 export const ITEM_BODY_MAX_BYTES = 256 * 1024;
 
-export const itemTitle = z.string().max(1000);
-export const itemBorrower = z.string().max(1000).nullable();
+/** Never blank: a title is what every view shows, sorts by and links from. */
+export const itemTitle = z.string().trim().min(1).max(1000);
+/** Blank is nobody. Stored as text, `""` would count as lent out. */
+export const itemBorrower = z
+  .string()
+  .trim()
+  .max(1000)
+  .nullable()
+  .transform((name) => name || null);
 export const itemNotes = z.string().max(50_000).nullable();
 export const itemValues = z.record(z.string().min(1).max(200), z.unknown());

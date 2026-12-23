@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import { collections, collectionMembers, items, user } from "@/db/schema";
 import type { FieldDef } from "@/lib/fields/field-def";
 import { releaseUploads } from "./uploads";
+import { isUuid } from "@/lib/uuid";
 import type { CollectionFeatures, ImportMappings } from "@/types";
 
 export type CollectionCardRow = {
@@ -107,6 +108,7 @@ export async function getCollectionForUser(userId: string, slug: string) {
 }
 
 export async function getCollectionById(id: string) {
+  if (!isUuid(id)) return undefined;
   return db.query.collections.findFirst({ where: { id } });
 }
 
@@ -281,6 +283,10 @@ export async function createCollection(params: {
  * be missing a field someone else just added. Dropping the definition is
  * recoverable, but deleting every item's value for it isn't.
  *
+ * `loadedFieldIds` is the ids the caller's editor started from. A field the
+ * collection has now that isn't among them was added by someone else since, so
+ * its absence from `fields` isn't a removal: it's kept, after the caller's own.
+ *
  * Item `updated_at` is left alone. The values removed belong to no field, so
  * no view shows them, and touching every row would make each open editor's
  * next save fail its If-Match.
@@ -288,9 +294,9 @@ export async function createCollection(params: {
 export async function updateCollectionFields(
   id: string,
   fields: FieldDef[],
-  opts: { dropRemovedValues?: boolean } = {},
+  opts: { dropRemovedValues?: boolean; loadedFieldIds?: string[] } = {},
 ) {
-  const { dropRemovedValues = true } = opts;
+  const { dropRemovedValues = true, loadedFieldIds } = opts;
 
   return db.transaction(async (tx) => {
     const [current] = await tx
@@ -299,14 +305,18 @@ export async function updateCollectionFields(
       .where(eq(collections.id, id))
       .for("update");
 
+    const accountedFor = new Set([...(loadedFieldIds ?? []), ...fields.map((f) => f.id)]);
+    const addedSince = loadedFieldIds ? (current?.fields ?? []).filter((f) => !accountedFor.has(f.id)) : [];
+    const next = [...fields, ...addedSince.map((f, i) => ({ ...f, order: fields.length + i }))];
+
     const [row] = await tx
       .update(collections)
-      .set({ fields, updatedAt: touchedNow })
+      .set({ fields: next, updatedAt: touchedNow })
       .where(eq(collections.id, id))
       .returning();
 
     if (dropRemovedValues && current) {
-      const kept = new Set(fields.map((f) => f.id));
+      const kept = new Set(next.map((f) => f.id));
       const removed = current.fields.map((f) => f.id).filter((fieldId) => !kept.has(fieldId));
       if (removed.length > 0) {
         await tx

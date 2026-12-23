@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth/session";
-import { fieldDefSchema } from "@/lib/fields/field-def";
+import { fieldDefSchema, type FieldDef } from "@/lib/fields/field-def";
 import { providerKeySchema } from "@/lib/metadata/types";
 import { z } from "zod";
 import {
@@ -75,11 +75,15 @@ async function requireOwner(collectionId: string, userId: string) {
 export async function updateFieldsAction(
   collectionId: string,
   fields: z.infer<typeof fieldDefSchema>[],
-) {
+  /** The ids the editor was opened with, so a field someone else added since isn't taken for a removed one. */
+  loadedFieldIds: string[],
+): Promise<{ fields: FieldDef[] }> {
   const session = await requireSession();
   await requireEditorOrOwner(collectionId, session.user.id);
-  const parsedFields = z.array(fieldDefSchema).parse(fields);
-  await updateCollectionFieldsQuery(collectionId, parsedFields);
+  const row = await updateCollectionFieldsQuery(collectionId, z.array(fieldDefSchema).min(1).parse(fields), {
+    loadedFieldIds: z.array(z.string()).parse(loadedFieldIds),
+  });
+  return { fields: row.fields };
 }
 
 export async function updateCollectionSettingsAction(

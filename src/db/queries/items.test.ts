@@ -16,7 +16,11 @@ function row(over: Record<string, unknown> = {}) {
   return {
     id: "itm_1",
     title: "Chrono Trigger",
+    verified: true,
     borrower: "Alex",
+    lentOn: "2026-11-02" as string | null,
+    externalRef: { source: "igdb", id: "1802" } as unknown,
+    importBatchId: "batch_1" as string | null,
     notes: "Second copy, keep the boxed one.",
     values: { console: "SNES", purchase_price: 220 },
     ...over,
@@ -31,6 +35,19 @@ describe("stripItemsForPublic", () => {
 
     expect(stripped.borrower).toBeNull();
     expect(stripped.notes).toBeNull();
+  });
+
+  it("blanks the rest of what says an item is lent, or where its data came from", () => {
+    const [stripped] = stripItemsForPublic([row()], FIELDS);
+
+    expect(stripped).toMatchObject({ lentOn: null, externalRef: null, importBatchId: null });
+  });
+
+  it("hides verified only when its field is private", () => {
+    const verified = field({ id: "verified", label: "Verified", type: "checkbox", order: 3 });
+
+    expect(stripItemsForPublic([row()], [...FIELDS, verified])[0].verified).toBe(true);
+    expect(stripItemsForPublic([row()], [...FIELDS, { ...verified, private: true }])[0].verified).toBe(false);
   });
 
   it("drops the values of fields marked private", () => {

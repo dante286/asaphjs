@@ -83,6 +83,22 @@ describe("inviteMemberAction", () => {
     expect(invite.token).toHaveLength(24);
   });
 
+  it("links to the operator's own address when there is one", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://shelf.example/app");
+    try {
+      const { inviteUrl } = await invited("guest@asaph.test", "viewer");
+      expect(inviteUrl).toMatch(/^https:\/\/shelf\.example\/invite\//);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("refuses a collection id that isn't one", async () => {
+    await expect(
+      actions.inviteMemberAction({ in: [collectionId] } as unknown as string, "guest@asaph.test", "viewer"),
+    ).rejects.toThrow("Only the owner can manage sharing.");
+  });
+
   it("refuses an editor", async () => {
     signedInAs(editor);
 
@@ -456,6 +472,16 @@ describe("acceptInviteAction", () => {
     signedInAs(guest);
 
     expect(await actions.acceptInviteAction("tok_nope")).toEqual({ error: "Invite not found." });
+  });
+
+  it("answers anything but a string as an unknown token", async () => {
+    // The parameter's type is only a promise the client makes.
+    await invited("guest@asaph.test", "viewer");
+    signedInAs(await createTestUser());
+
+    for (const notAToken of [{ like: "%" }, { isNotNull: true }, ["x"], null, undefined, 1]) {
+      expect(await actions.acceptInviteAction(notAToken as unknown as string)).toEqual({ error: "Invite not found." });
+    }
   });
 
   it("reports an expired invite as expired", async () => {

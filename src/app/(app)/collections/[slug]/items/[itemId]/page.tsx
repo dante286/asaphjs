@@ -28,7 +28,16 @@ export default async function ItemDetailPage({
   return (
     <div style={{ maxWidth: 1240, margin: "0 auto", padding: "clamp(18px,3vw,36px) clamp(14px,3vw,32px) 80px" }}>
       <ItemDetail
-        collection={collection}
+        // Named one by one: this is serialized to the browser, viewers included,
+        // and the row also holds the share token.
+        collection={{
+          id: collection.id,
+          slug: collection.slug,
+          name: collection.name,
+          templateKey: collection.templateKey,
+          fields: collection.fields,
+          features: collection.features,
+        }}
         item={toClientItem(item)}
         canEdit={role === "owner" || role === "editor"}
         neighbors={neighbors ?? { position: 1, total: 1, prevId: null, nextId: null }}

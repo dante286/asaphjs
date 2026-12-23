@@ -105,7 +105,8 @@ offered, are decided once when the server starts.
 The image carries no origin, which is what lets one build run on `localhost:3000`, on a LAN
 address, and behind a reverse proxy on a real domain. Nothing is compiled in: Better Auth
 derives its base URL from the incoming request, and the links that have to be absolute —
-share links, invite links — come from `requestOrigin()`, which prefers `x-forwarded-host` and
+share links, and collection invite links unless `BETTER_AUTH_URL` names your public origin —
+come from `requestOrigin()`, which prefers `x-forwarded-host` and
 `x-forwarded-proto` and falls back to `Host`. Put it behind a proxy that forwards those and
 the links come out right. (`src/lib/request-origin.test.ts` pins that precedence, including
 that `localhost.evil.example` is not loopback.)
@@ -120,7 +121,7 @@ Dockerfile takes no build arguments at all.
 `BETTER_AUTH_URL` (no `NEXT_PUBLIC_`) is a different thing: it's read at runtime, so it works
 on `docker run`, and it's worth setting to your public origin. Without it the app is fully
 usable — sign-in, sign-up and everything else go through Server Actions, which don't consult
-it — but three things change:
+it — but four things change:
 
 - Better Auth logs `Base URL is not set` at every boot. Harmless, and alarming in a log you
   are reading for some other reason.
@@ -130,8 +131,10 @@ it — but three things change:
 - [Password reset](design/accounts.md#password-reset-by-email) isn't offered, even with mail
   set up. Its link is built from `BETTER_AUTH_URL` and nothing else, because building it from
   the request's host is how reset links get hijacked.
+- Collection invite links use whatever host the inviter's request named, instead of your
+  origin. A `localhost` value counts as unset here, since nobody else could open the link.
 
-Set it and all three go away:
+Set it and all four go away:
 
 ```bash
 -e BETTER_AUTH_URL=https://asaph.example.com

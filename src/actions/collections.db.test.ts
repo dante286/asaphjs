@@ -127,13 +127,15 @@ describe("createCollectionAction", () => {
 });
 
 describe("updateFieldsAction", () => {
+  /** The ids the editor was opened with. */
+  const loaded = testFields().map((f) => f.id);
   const withRegion: FieldDef[] = [
     ...testFields(),
     { id: "region", label: "Region", type: "select", order: 3, origin: "custom" },
   ];
 
   it("lets the owner change the fields", async () => {
-    await actions.updateFieldsAction(collectionId, withRegion);
+    await actions.updateFieldsAction(collectionId, withRegion, loaded);
 
     expect((await getCollectionById(collectionId))?.fields).toEqual(withRegion);
   });
@@ -142,7 +144,7 @@ describe("updateFieldsAction", () => {
     // Adding a column is filling in the shelf, which is what an editor is for.
     signedInAs(editor);
 
-    await actions.updateFieldsAction(collectionId, withRegion);
+    await actions.updateFieldsAction(collectionId, withRegion, loaded);
 
     expect((await getCollectionById(collectionId))?.fields).toHaveLength(4);
   });
@@ -152,7 +154,7 @@ describe("updateFieldsAction", () => {
 
     for (const user of [viewer, stranger]) {
       signedInAs(user);
-      await expect(actions.updateFieldsAction(collectionId, withRegion)).rejects.toThrow("Not authorized.");
+      await expect(actions.updateFieldsAction(collectionId, withRegion, loaded)).rejects.toThrow("Not authorized.");
     }
 
     expect((await getCollectionById(collectionId))?.fields).toEqual(testFields());
@@ -162,8 +164,24 @@ describe("updateFieldsAction", () => {
     await expect(
       actions.updateFieldsAction(collectionId, [
         { id: "broken", label: "Broken" } as unknown as FieldDef,
-      ]),
+      ], loaded),
     ).rejects.toThrow();
+  });
+
+  it("refuses an empty list, which would leave the items with no title field", async () => {
+    await expect(actions.updateFieldsAction(collectionId, [], loaded)).rejects.toThrow();
+  });
+
+  it("keeps a field someone else added after the editor was opened", async () => {
+    await actions.updateFieldsAction(collectionId, withRegion, loaded);
+
+    // A second editor, still holding the list from before Region, removes Paid.
+    const stale = testFields().filter((f) => f.id !== "paid");
+    const saved = await actions.updateFieldsAction(collectionId, stale, loaded);
+
+    expect(saved.fields.map((f) => f.id)).toEqual(["title", "console", "region"]);
+    expect(saved.fields.map((f) => f.order)).toEqual([0, 1, 2]);
+    expect((await getCollectionById(collectionId))?.fields).toEqual(saved.fields);
   });
 });
 

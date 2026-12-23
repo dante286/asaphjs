@@ -6,6 +6,13 @@ const UA = process.env.METADATA_USER_AGENT ?? "AsaphJS/0.1 (set METADATA_USER_AG
 const limiter = getLimiter("openlibrary", 1, 1000); // no published ceiling — be polite anyway
 const BASE = "https://openlibrary.org";
 
+/**
+ * A record key goes into a URL straight after the host, so it has to be exactly
+ * a key: the client chooses a work's, and a record names the others.
+ */
+const WORK_KEY = /^\/works\/OL\d+W$/;
+const RELATED_KEY = /^\/(?:authors\/OL\d+A|series\/OL\d+L)$/;
+
 // Without an explicit field list, search.json returns every indexed field for
 // every doc — hundreds of KB for ten results, nearly all of it unused.
 const SEARCH_FIELDS = "key,title,author_name,first_publish_year,cover_i,publisher,subject";
@@ -90,7 +97,7 @@ async function seriesName(work: OpenLibraryWork): Promise<string | undefined> {
   if (typeof entry === "string") return entry.trim() || undefined;
 
   const key = entry?.series?.key;
-  if (!key) return undefined;
+  if (!key || !RELATED_KEY.test(key)) return undefined;
 
   const series = await getJson<{ name?: string }>(`${key}.json`);
   return series?.name?.trim() || undefined;
@@ -98,7 +105,7 @@ async function seriesName(work: OpenLibraryWork): Promise<string | undefined> {
 
 /** Fallback for when the search index has no doc for this work — author records hold the names. */
 async function authorNamesFromWork(work: OpenLibraryWork): Promise<string[]> {
-  const keys = (work.authors ?? []).map((a) => a.author?.key).filter((k): k is string => Boolean(k));
+  const keys = (work.authors ?? []).map((a) => a.author?.key).filter((k): k is string => Boolean(k && RELATED_KEY.test(k)));
   const records = await Promise.all(keys.slice(0, 2).map((key) => getJson<{ name?: string }>(`${key}.json`)));
   return records.map((r) => r?.name).filter((n): n is string => Boolean(n));
 }
@@ -130,7 +137,7 @@ export const openLibraryProvider: MetadataProvider = {
    * the work *and* its search-index doc, and resolves the remaining keys.
    */
   async hydrate(sourceId): Promise<HydratedFields> {
-    if (!sourceId.startsWith("/works/")) throw new Error(`Invalid Open Library work key: ${sourceId}`);
+    if (!WORK_KEY.test(sourceId)) throw new Error(`Invalid Open Library work key: ${sourceId}`);
 
     const [work, search] = await Promise.all([
       getJson<OpenLibraryWork>(`${sourceId}.json`),

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // `requestOrigin` is the whole reason the container image needs no build-time
 // origin: it derives one per request instead of reading a baked-in constant.
@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({
   headers: async () => headerBag.current,
 }));
 
-const { requestOrigin } = await import("./request-origin");
+const { inviteLinkOrigin, requestOrigin } = await import("./request-origin");
 
 /** Resolve the origin as if the request had arrived carrying these headers. */
 async function originFor(headers: Record<string, string>): Promise<string> {
@@ -70,4 +70,25 @@ describe("requestOrigin: the scheme it guesses", () => {
   ])("guesses https for the non-loopback host %s", async (host, expected) => {
     expect(await originFor({ host })).toBe(expected);
   });
+});
+
+describe("inviteLinkOrigin", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  async function inviteOriginWith(configured: string): Promise<string> {
+    vi.stubEnv("BETTER_AUTH_URL", configured);
+    headerBag.current = new Headers({ host: "asaph.example.com", "x-forwarded-host": "elsewhere.example" });
+    return inviteLinkOrigin();
+  }
+
+  it("is the operator's origin, whatever the request says", async () => {
+    expect(await inviteOriginWith("https://asaph.example.com")).toBe("https://asaph.example.com");
+  });
+
+  it.each(["", "http://localhost:3000", "http://127.0.0.1:3000"])(
+    "falls back to the request's host when BETTER_AUTH_URL is %j",
+    async (configured) => {
+      expect(await inviteOriginWith(configured)).toBe("https://elsewhere.example");
+    },
+  );
 });

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isGuardResponse, requireRole } from "@/lib/auth/api-guard";
 import { getItem, patchItem, type PatchResult } from "@/db/queries/items";
+import { readCappedBody } from "@/lib/api/capped-body";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "@/lib/uploads/limits";
 import { deleteUpload } from "@/lib/uploads/files";
 import { releaseUploads } from "@/db/queries/uploads";
@@ -33,13 +34,18 @@ export async function POST(
     return NextResponse.json({ error: "Item not found." }, { status: 404 });
   }
 
-  // Bail before buffering the body when the client already told us it's too big.
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_REQUEST_BYTES) {
+  const body = await readCappedBody(request, MAX_REQUEST_BYTES);
+  if (!body) {
     return NextResponse.json({ error: `Photos are capped at ${MAX_UPLOAD_MB}MB.` }, { status: 413 });
   }
 
-  const form = await request.formData();
-  const photo = form.get("photo");
+  // Parsed from the capped bytes, with the header that carries the boundary.
+  const form = await new Response(body, {
+    headers: { "content-type": request.headers.get("content-type") ?? "" },
+  })
+    .formData()
+    .catch(() => null);
+  const photo = form?.get("photo");
   if (!(photo instanceof File) || photo.size === 0) {
     return NextResponse.json({ error: "No photo in the request." }, { status: 400 });
   }

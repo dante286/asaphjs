@@ -136,12 +136,13 @@ a feature that can't work shouldn't be something you find out about by filling i
 On such an instance the way back into a locked account is the operator, as it always was.
 Like the registration gate, it's decided once at startup.
 
-**Why `BETTER_AUTH_URL`, when share and collection invite links use the request's own origin.**
+**Why `BETTER_AUTH_URL`, when share links use the request's own origin.**
 `requestOrigin()` reads `Host` and `X-Forwarded-Host`, and whoever sends a request chooses
 those. Suppose someone asks for a reset of *your* address with a forged host. A link built
 from the request would put your live token on their domain, and one click hands them your
-account. Collection invite links don't have this problem, because a collection invite token
-only works when accepted by the account it names. A reset token *is* the account (and so is a
+account. Collection invite links are less exposed, because a collection invite token only
+works when accepted by the account it names: they use `BETTER_AUTH_URL` when it's a public
+origin and fall back to the request's (`inviteLinkOrigin`). A reset token *is* the account (and so is a
 registration invite token, which uses the same origin; see above). So the origin has to come
 from the operator, and `BETTER_AUTH_URL` is the variable they already set. Better Auth hands
 `sendResetPassword` a ready-made `url` as well. That's ignored: it points at Better Auth's
