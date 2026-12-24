@@ -90,8 +90,21 @@ jobs:
   # inside it: a service container costs every push that job's startup, and the
   # hermetic checks should still report on their own when Postgres is the thing
   # that broke.
+  #
+  # Split in two, each half on its own runner. They can't share one: the tier's
+  # setup drops every `asaph_test_*` database it finds, and its workers write
+  # uploads to a fixed path under the temp directory, so two runs on one machine
+  # delete each other's files. To change the number of halves, change the list;
+  # the `--shard` total follows it.
   integration:
     runs-on: ubuntu-latest
+
+    strategy:
+      # Each half reports its own failures, rather than the first cancelling the
+      # other. `needs.integration.result` below is success only if both are.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     services:
       # The same image docker-compose.yml pins, so CI and a developer's laptop
@@ -159,7 +172,7 @@ jobs:
 
       - name: Integration tests
         if: ${{ !cancelled() }}
-        run: npm run test:db
+        run: npm run test:db -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   # The tier that needs the image. Everything above proves the source is
   # consistent; this is the only job that proves the artifact we would actually
@@ -193,14 +206,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install
-        run: npm ci
-
       # Postgres by hand rather than as a `services:` container, which is what
       # the integration job uses. A service container is reachable from the
       # runner as 127.0.0.1 but is not on a network the app container can name,
@@ -213,55 +218,49 @@ jobs:
       #
       # Same image docker-compose.yml and the integration job pin, so all three
       # run against the same server.
-      - name: Start Postgres
+      #
+      # In the background, and ahead of `npm ci`: pulling the image and its first
+      # boot take 8-18s that nothing needs until the migrations, so they overlap
+      # the install and the build instead of preceding them. Output goes to a
+      # file, which "Wait for the background setup" prints if this never comes up.
+      - name: Start Postgres in the background
         run: |
           docker network create asaph-e2e
           docker run -d --name asaph-db --network asaph-e2e -p 5432:5432 \
             -e POSTGRES_PASSWORD=postgres \
             -e POSTGRES_DB=asaph \
-            postgres:18-alpine
-          for attempt in $(seq 1 30); do
-            if docker exec asaph-db pg_isready -U postgres > /dev/null 2>&1; then
-              echo "postgres ready after ${attempt}s"
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "::error::postgres never became ready"
-          docker logs asaph-db
-          exit 1
+            postgres:18-alpine > "$RUNNER_TEMP/postgres.log" 2>&1 &
 
-      # The image carries no drizzle-kit and doesn't migrate at boot, so the
-      # schema and the system templates go in from the checkout, before the
-      # container starts. Without the seed there are no templates and the
-      # create-collection wizard these specs drive has nothing to click.
-      #
-      # `drizzle.config.ts` and the seed script both read `.env.local`, which
-      # doesn't exist in a checkout; dotenv doesn't overwrite an already-set
-      # variable, so the DATABASE_URL above wins and the missing file is a
-      # silent no-op.
-      - name: Migrate and seed the database
-        run: |
-          npm run db:migrate
-          npm run db:seed
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
 
       # Only the browser binary is cached. Its system libraries are apt packages
-      # that land outside any cached path, so `install-deps` runs either way —
-      # cheap on a hit, and skipping it is how a cached browser fails to launch.
+      # that land outside any cached path, so they install on every run —
+      # skipping them is how a cached browser fails to launch.
       - name: Restore the Playwright browser
-        id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
 
-      - name: Install Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Install Chromium's system libraries
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+      # One command for a cache hit and a miss: Playwright leaves a browser it
+      # already has alone, and `--with-deps` installs the libraries either way.
+      # In the background for the same reason as Postgres. The status file is how
+      # its result gets back, since a background failure can't fail this step.
+      - name: Install Chromium in the background
+        run: |
+          (
+            if npx playwright install --with-deps chromium; then
+              echo ok > "$RUNNER_TEMP/chromium.status"
+            else
+              echo failed > "$RUNNER_TEMP/chromium.status"
+            fi
+          ) > "$RUNNER_TEMP/chromium.log" 2>&1 &
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -281,6 +280,47 @@ jobs:
           # A pull request from a fork gets a read-only Actions cache, where an
           # export is an error rather than a missed optimisation.
           cache-to: type=gha,mode=max,ignore-error=true
+
+      # Normally instant, since both finish well inside the build. `-h 127.0.0.1`
+      # because the image's first boot runs a temporary server on the Unix socket
+      # only, which would otherwise answer ready just before it shuts down.
+      - name: Wait for the background setup
+        run: |
+          for attempt in $(seq 1 120); do
+            if [ -s "$RUNNER_TEMP/chromium.status" ]; then break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/chromium.log"
+          if [ "$(cat "$RUNNER_TEMP/chromium.status" 2> /dev/null)" != "ok" ]; then
+            echo "::error::installing Chromium failed or never finished"
+            exit 1
+          fi
+
+          for attempt in $(seq 1 60); do
+            if docker exec asaph-db pg_isready -h 127.0.0.1 -U postgres > /dev/null 2>&1; then
+              echo "postgres ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::postgres never became ready"
+          cat "$RUNNER_TEMP/postgres.log"
+          docker logs asaph-db
+          exit 1
+
+      # The image carries no drizzle-kit and doesn't migrate at boot, so the
+      # schema and the system templates go in from the checkout, before the
+      # container starts. Without the seed there are no templates and the
+      # create-collection wizard these specs drive has nothing to click.
+      #
+      # `drizzle.config.ts` and the seed script both read `.env.local`, which
+      # doesn't exist in a checkout; dotenv doesn't overwrite an already-set
+      # variable, so the DATABASE_URL above wins and the missing file is a
+      # silent no-op.
+      - name: Migrate and seed the database
+        run: |
+          npm run db:migrate
+          npm run db:seed
 
       # The provider credentials are pinned empty rather than left unset, which
       # is the state lookup-degrades.spec.ts asserts on. Open Library needs no

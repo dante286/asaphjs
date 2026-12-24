@@ -169,6 +169,12 @@ runs. It also runs `db:generate` and fails if that writes anything, which is wha
 schema change committed without its migration. (`drizzle-kit check` only warns about that and
 still exits 0.)
 
+That job runs as two halves with Vitest's `--shard`, each on a runner of its own. Splitting it
+the same way on one machine takes more than a second terminal: each run drops every
+`asaph_test_*` database on its server when it starts, and the per-worker upload directories
+have the same names in both. Give each half its own Postgres (`DATABASE_URL`) and its own
+`TMPDIR`, or they delete each other's data and fail specs that are fine.
+
 ## The smoke tier
 
 Four Playwright specs in `tests/e2e/`, Chromium only, against a server that is either the
