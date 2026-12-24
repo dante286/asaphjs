@@ -1,4 +1,7 @@
 import { headers } from "next/headers";
+import { trustedLinkOrigin } from "@/lib/auth/link-origin";
+
+const LOOPBACK_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/;
 
 /**
  * The origin this request actually arrived on, for links that have to be
@@ -21,8 +24,22 @@ export async function requestOrigin(): Promise<string> {
   const requestHeaders = await headers();
   const host =
     requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost:3000";
-  const isLoopback = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host);
+  const isLoopback = LOOPBACK_HOST.test(host);
   const proto = requestHeaders.get("x-forwarded-proto") ?? (isLoopback ? "http" : "https");
 
   return `${proto}://${host}`;
+}
+
+/**
+ * The origin for a collection invite's link. It's emailed from the operator's
+ * server, so where it points should be theirs to say and not the request's:
+ * `BETTER_AUTH_URL` when it's set (see `trustedLinkOrigin`).
+ *
+ * Except when that's a loopback address, which is what the Compose file ships
+ * with. On an instance whose operator never changed it, a link to localhost
+ * would reach nobody, so the request's own host is used, as with it unset.
+ */
+export async function inviteLinkOrigin(): Promise<string> {
+  const trusted = trustedLinkOrigin();
+  return trusted && !LOOPBACK_HOST.test(new URL(trusted).host) ? trusted : requestOrigin();
 }

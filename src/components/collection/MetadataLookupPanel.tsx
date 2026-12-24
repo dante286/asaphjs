@@ -29,6 +29,7 @@ export function MetadataLookupPanel({
   item,
   lookup,
   canEdit,
+  enqueue,
   onItemUpdate,
   onStatusChange,
 }: {
@@ -36,6 +37,8 @@ export function MetadataLookupPanel({
   item: Item;
   lookup: LookupConfig;
   canEdit: boolean;
+  /** Takes a turn after any unsaved typing, with the If-Match to send. */
+  enqueue: <T extends Item | { item: Item }>(work: (ifMatchUpdatedAt: string) => Promise<T>) => Promise<T>;
   onItemUpdate: (item: Item) => void;
   onStatusChange: (status: SaveStatus) => void;
 }) {
@@ -82,12 +85,12 @@ export function MetadataLookupPanel({
     if (candidates === null) runSearch(item.title);
   }
 
-  function run(work: () => Promise<LookupApplyResult>) {
+  function run(work: (ifMatchUpdatedAt: string) => Promise<LookupApplyResult>) {
     setError(null);
     onStatusChange({ kind: "saving" });
     startTransition(async () => {
       try {
-        const result = await work();
+        const result = await enqueue(work);
         onItemUpdate(result.item);
         setSummary(result);
         setCandidates(null);
@@ -101,19 +104,19 @@ export function MetadataLookupPanel({
   }
 
   function handleApply(candidate: Candidate) {
-    run(() =>
+    run((ifMatchUpdatedAt) =>
       applyLookupAction({
         collectionId,
         itemId: item.id,
         sourceId: candidate.sourceId,
         overwrite,
-        ifMatchUpdatedAt: item.updatedAt,
+        ifMatchUpdatedAt,
       }),
     );
   }
 
   function handleRerun() {
-    run(() => rerunLookupAction({ collectionId, itemId: item.id, ifMatchUpdatedAt: item.updatedAt }));
+    run((ifMatchUpdatedAt) => rerunLookupAction({ collectionId, itemId: item.id, ifMatchUpdatedAt }));
   }
 
   function handleUnlink() {
@@ -122,7 +125,7 @@ export function MetadataLookupPanel({
     startTransition(async () => {
       try {
         onItemUpdate(
-          await clearLookupMatchAction({ collectionId, itemId: item.id, ifMatchUpdatedAt: item.updatedAt }),
+          await enqueue((ifMatchUpdatedAt) => clearLookupMatchAction({ collectionId, itemId: item.id, ifMatchUpdatedAt })),
         );
         setSummary(null);
         onStatusChange({ kind: "saved", at: new Date() });

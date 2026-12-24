@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildPatchForField, getFieldValue, isFixedColumnField, isTitleField, parseTags } from "./item-values";
+import {
+  blanksTitle,
+  buildPatchForField,
+  getFieldValue,
+  isFixedColumnField,
+  isTitleField,
+  mergeItemPatches,
+  parseTags,
+} from "./item-values";
 import { field, item } from "@/test/factories";
 
 describe("isTitleField", () => {
@@ -15,7 +23,7 @@ describe("isFixedColumnField", () => {
     expect(isFixedColumnField(id)).toBe(true);
   });
 
-  it.each(["title", "genre", "notes", "console"])("treats %s as a values-bag field", (id) => {
+  it.each(["title", "genre", "notes", "console", "constructor"])("treats %s as a values-bag field", (id) => {
     // Note `notes` is not the fixed id — the field is `comments`, which maps
     // onto the notes column.
     expect(isFixedColumnField(id)).toBe(false);
@@ -124,5 +132,37 @@ describe("parseTags", () => {
 
   it("is null when nothing is left", () => {
     expect(parseTags(" , ")).toBeNull();
+  });
+});
+
+describe("a field called Constructor", () => {
+  const constructorField = field({ id: "constructor", label: "Constructor" });
+
+  it("shows its own value, and nothing when it has none", () => {
+    expect(getFieldValue(item({ values: { constructor: "Ferrari" } }), constructorField, 1)).toBe("Ferrari");
+    expect(getFieldValue(item(), constructorField, 1)).toBeUndefined();
+  });
+});
+
+describe("mergeItemPatches", () => {
+  it("keeps both edits' values, the later one winning", () => {
+    expect(
+      mergeItemPatches({ title: "A", values: { console: "NES", region: "EU" } }, { values: { console: "SNES" } }),
+    ).toEqual({ title: "A", values: { console: "SNES", region: "EU" } });
+  });
+
+  it("doesn't lose the values when only one has any", () => {
+    expect(mergeItemPatches({ values: { console: "NES" } }, { title: "B" })).toEqual({
+      title: "B",
+      values: { console: "NES" },
+    });
+  });
+});
+
+describe("blanksTitle", () => {
+  it("is about a title that is there and empty, not one that isn't there", () => {
+    expect(blanksTitle({ title: "  " })).toBe(true);
+    expect(blanksTitle({ title: "A" })).toBe(false);
+    expect(blanksTitle({ notes: null })).toBe(false);
   });
 });

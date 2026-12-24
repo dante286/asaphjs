@@ -1,11 +1,13 @@
 "use server";
 
+import { z } from "zod";
 import { requireSession } from "@/lib/auth/session";
 import { resolveRole } from "@/db/queries/members";
 import { getCollectionById } from "@/db/queries/collections";
 import { getItem, patchItem } from "@/db/queries/items";
 import { getProvider } from "@/lib/metadata/providers";
 import { resolveLookupConfig } from "@/lib/metadata/lookup-config";
+import { hydrateAllowed } from "@/lib/metadata/hydrate-limit";
 import { buildPrefillPlan } from "@/lib/metadata/prefill";
 import { mirrorCover } from "@/lib/metadata/cover-mirror";
 import { deleteUpload } from "@/lib/uploads/files";
@@ -18,6 +20,9 @@ export type LookupApplyResult = {
   applied: string[];
   keptExisting: string[];
 };
+
+/** Same bounds as the create route's `match`. It's also a cache key, so it has to be a plain string. */
+const sourceIdSchema = z.string().min(1).max(200);
 
 /**
  * Server Actions are reachable by POST regardless of what the UI renders, so
@@ -35,25 +40,31 @@ async function loadEditableCollection(collectionId: string) {
   const lookup = resolveLookupConfig(collection);
   if (!lookup) throw new Error("This collection has no metadata provider configured.");
 
-  return { collection, lookup };
+  return { collection, lookup, userId: session.user.id };
+}
+
+async function requireHydrateAllowance(userId: string) {
+  if (!(await hydrateAllowed(userId))) throw new Error("That's a lot of lookups. Wait a minute and try again.");
 }
 
 async function loadEditableItem(collectionId: string, itemId: string) {
-  const { collection, lookup } = await loadEditableCollection(collectionId);
+  const { collection, lookup, userId } = await loadEditableCollection(collectionId);
 
   const item = await getItem(itemId);
   if (!item || item.collectionId !== collectionId) throw new Error("Item not found.");
 
-  return { collection, item, lookup };
+  return { collection, item, lookup, userId };
 }
 
 async function applyHydrated(
   collectionId: string,
   itemId: string,
-  sourceId: string,
+  requestedSourceId: string,
   opts: { overwrite: boolean; forceRefresh: boolean; ifMatchUpdatedAt?: string },
 ): Promise<LookupApplyResult> {
-  const { collection, item, lookup } = await loadEditableItem(collectionId, itemId);
+  const { collection, item, lookup, userId } = await loadEditableItem(collectionId, itemId);
+  const sourceId = sourceIdSchema.parse(requestedSourceId);
+  await requireHydrateAllowance(userId);
 
   const hydrated = await getProvider(lookup.key).hydrate(sourceId, { forceRefresh: opts.forceRefresh });
   const plan = buildPrefillPlan(collection.fields, item, hydrated, { overwrite: opts.overwrite });
@@ -173,9 +184,11 @@ export async function previewLookupForDraftAction(input: {
   collectionId: string;
   sourceId: string;
 }): Promise<LookupDraftPreview> {
-  const { collection, lookup } = await loadEditableCollection(input.collectionId);
+  const { collection, lookup, userId } = await loadEditableCollection(input.collectionId);
+  const sourceId = sourceIdSchema.parse(input.sourceId);
+  await requireHydrateAllowance(userId);
 
-  const hydrated = await getProvider(lookup.key).hydrate(input.sourceId);
+  const hydrated = await getProvider(lookup.key).hydrate(sourceId);
   const plan = buildPrefillPlan(collection.fields, EMPTY_DRAFT, hydrated);
 
   return {

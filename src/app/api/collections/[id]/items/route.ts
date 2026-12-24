@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isGuardResponse, requireRole } from "@/lib/auth/api-guard";
-import { createItem, listItems, stripItemsForPublic } from "@/db/queries/items";
+import { createItem, listItems, stripItemsForPublic, verifiedIsPrivate } from "@/db/queries/items";
 import { getCollectionById } from "@/db/queries/collections";
 import { readJsonBody } from "@/lib/api/json-body";
 import { ITEM_BODY_MAX_BYTES, itemBorrower, itemNotes, itemTitle, itemValues } from "@/lib/api/item-input";
 import { getProvider } from "@/lib/metadata/providers";
 import { resolveLookupConfig } from "@/lib/metadata/lookup-config";
+import { hydrateAllowed } from "@/lib/metadata/hydrate-limit";
 import { mirrorCover } from "@/lib/metadata/cover-mirror";
 import { deleteUpload } from "@/lib/uploads/files";
 import type { ExternalRef } from "@/types";
+
+/** Far past any real collection, and small enough that the offset stays a valid one. */
+const MAX_PAGE = 1_000_000;
 
 /**
  * The create dialog sends a whole item, not just a title. `match` is the
@@ -18,7 +22,7 @@ import type { ExternalRef } from "@/types";
  * forged body can't point an item's cover at an arbitrary URL.
  */
 const newItemSchema = z.object({
-  title: itemTitle.trim().min(1),
+  title: itemTitle,
   values: itemValues.optional(),
   verified: z.boolean().optional(),
   borrower: itemBorrower.optional(),
@@ -32,28 +36,31 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (isGuardResponse(guard)) return guard;
 
   const url = new URL(request.url);
-  const q = url.searchParams.get("q") ?? undefined;
-  const verifiedOnly = url.searchParams.get("verifiedOnly") === "1";
-  const lentOnly = url.searchParams.get("lentOnly") === "1";
+  // Postgres refuses a NUL character in text, and no title can contain one.
+  const q = url.searchParams.get("q")?.replaceAll("\0", "") || undefined;
   // Anything that isn't a positive whole number is the first page, rather than
   // a NaN or negative offset reaching the query.
   const requestedPage = Number(url.searchParams.get("page") ?? "1");
-  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-
-  const result = await listItems({ collectionId: id, q, verifiedOnly, lentOnly, page });
+  const page =
+    Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= MAX_PAGE ? requestedPage : 1;
 
   // A request carrying a share token is asking for the public view, so it gets
   // the public projection even from someone signed in with more access: the
   // owner opening their own `/s/:token` link sees what a stranger would.
-  if (guard.role === "public" || url.searchParams.has("token")) {
-    const collection = await getCollectionById(id);
-    return NextResponse.json({
-      ...result,
-      rows: stripItemsForPublic(result.rows, collection?.fields ?? []),
-    });
-  }
+  const publicFields =
+    guard.role === "public" || url.searchParams.has("token") ? ((await getCollectionById(id))?.fields ?? []) : null;
 
-  return NextResponse.json(result);
+  // A filter on something the projection hides would give it away by which rows
+  // come back, so those filters don't exist for the public view.
+  const verifiedOnly =
+    url.searchParams.get("verifiedOnly") === "1" && !(publicFields && verifiedIsPrivate(publicFields));
+  const lentOnly = url.searchParams.get("lentOnly") === "1" && !publicFields;
+
+  const result = await listItems({ collectionId: id, q, verifiedOnly, lentOnly, page });
+
+  return NextResponse.json(
+    publicFields ? { ...result, rows: stripItemsForPublic(result.rows, publicFields) } : result,
+  );
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -84,6 +91,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
 
     try {
+      if (!(await hydrateAllowed(guard.userId!))) throw new Error("Too many lookups in a minute.");
       // Cached by the dialog's own preview of this candidate, so in the normal
       // flow this is a DB read rather than another call against the free tier.
       const hydrated = await getProvider(lookup.key).hydrate(match.sourceId);

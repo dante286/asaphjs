@@ -3,7 +3,13 @@ import { db } from "@/db/client";
 import { items } from "@/db/schema";
 import type { FieldDef } from "@/lib/fields/field-def";
 import { releaseUploads } from "./uploads";
+import { isUuid } from "@/lib/uuid";
 import type { ExternalRef } from "@/types";
+
+/** `verified` is a column rather than a value, so its field's private mark has to be looked up. */
+export function verifiedIsPrivate(fields: FieldDef[]): boolean {
+  return fields.some((f) => f.id === "verified" && f.private);
+}
 
 /**
  * The single place the public-share stripping rule is enforced — used by
@@ -13,16 +19,31 @@ import type { ExternalRef } from "@/types";
  * An allow-list: only values of fields that currently exist and aren't
  * private go out. A key no field describes (a removed field, or a stray key
  * from an import) is dropped, not passed through.
+ *
+ * The fixed columns that say who has an item, when it was lent, or where its
+ * data came from are blanked too, and `verified` when its field is private.
  */
-export function stripItemsForPublic<T extends { borrower: unknown; notes: unknown; values: Record<string, unknown> }>(
-  rows: T[],
-  fields: FieldDef[],
-): T[] {
+export function stripItemsForPublic<
+  T extends {
+    verified: boolean;
+    borrower: unknown;
+    lentOn: unknown;
+    notes: unknown;
+    externalRef: unknown;
+    importBatchId: unknown;
+    values: Record<string, unknown>;
+  },
+>(rows: T[], fields: FieldDef[]): T[] {
   const publicFieldIds = new Set(fields.filter((f) => !f.private).map((f) => f.id));
+  const hideVerified = verifiedIsPrivate(fields);
   return rows.map((row) => ({
     ...row,
+    verified: hideVerified ? false : row.verified,
     borrower: null,
+    lentOn: null,
     notes: null,
+    externalRef: null,
+    importBatchId: null,
     values: Object.fromEntries(Object.entries(row.values).filter(([key]) => publicFieldIds.has(key))),
   }));
 }
@@ -150,6 +171,7 @@ export async function patchItem(
   patch: InternalItemPatch,
   ifMatchUpdatedAt?: string,
 ): Promise<PatchResult> {
+  if (!isUuid(itemId)) return { ok: false, reason: "not_found" };
   const inCollection = and(eq(items.id, itemId), eq(items.collectionId, collectionId));
 
   return db.transaction(async (tx) => {
@@ -209,6 +231,7 @@ export async function patchItem(
  * it is left alone, exactly as if it didn't exist.
  */
 export async function deleteItem(collectionId: string, itemId: string) {
+  if (!isUuid(itemId)) return;
   const removed = await db
     .delete(items)
     .where(and(eq(items.id, itemId), eq(items.collectionId, collectionId)))
@@ -231,6 +254,7 @@ export async function listAllItems(collectionId: string) {
 }
 
 export async function getItem(itemId: string) {
+  if (!isUuid(itemId)) return undefined;
   return db.query.items.findFirst({ where: { id: itemId } });
 }
 

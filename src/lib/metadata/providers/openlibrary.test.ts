@@ -305,3 +305,30 @@ describe("the requests hydrate makes", () => {
     expect(search?.url.searchParams.get("limit")).toBe("1");
   });
 });
+
+describe("record keys", () => {
+  it.each(["/works/../authors/OL1A", "/works/OL1W?x=", "/works/OL1W/../../x", "/books/OL1M", "/works/"])(
+    "refuses %s before asking for anything",
+    async (sourceId) => {
+      await expect(openLibraryProvider.hydrate(sourceId)).rejects.toThrow("Invalid Open Library work key");
+      expect(await recordedRequests()).toEqual([]);
+    },
+  );
+
+  it("doesn't follow a series or author key that isn't one", async () => {
+    server.use(
+      olSearch(),
+      olWork({
+        ...OL_WORK,
+        series: [{ series: { key: "@elsewhere.example/x" } }],
+        authors: [{ author: { key: ".elsewhere.example/x" } }],
+      }),
+    );
+
+    const fields = await openLibraryProvider.hydrate(OL_WORK_KEY);
+
+    expect(fields.series).toBeUndefined();
+    expect(fields.author).toBeUndefined();
+    expect(new Set((await recordedRequests()).map((r) => r.url.host))).toEqual(new Set(["openlibrary.org"]));
+  });
+});

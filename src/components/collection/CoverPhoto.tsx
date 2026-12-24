@@ -23,6 +23,7 @@ export function CoverPhoto({
   item,
   canEdit,
   plate,
+  enqueue,
   onItemUpdate,
   onStatusChange,
 }: {
@@ -30,6 +31,8 @@ export function CoverPhoto({
   item: Item;
   canEdit: boolean;
   plate: string;
+  /** Takes a turn after any unsaved typing, with the If-Match to send. */
+  enqueue: <T extends Item | { item: Item }>(work: (ifMatchUpdatedAt: string) => Promise<T>) => Promise<T>;
   onItemUpdate: (item: Item) => void;
   onStatusChange: (status: SaveStatus) => void;
 }) {
@@ -69,11 +72,11 @@ export function CoverPhoto({
       setError(`That photo is ${(file.size / 1024 / 1024).toFixed(1)}MB — the cap is ${MAX_UPLOAD_MB}MB.`);
       return;
     }
-    run("upload", () => uploadItemPhotoRequest(collectionId, item.id, file, item.updatedAt));
+    run("upload", () => enqueue((ifMatch) => uploadItemPhotoRequest(collectionId, item.id, file, ifMatch)));
   }
 
   function handleRemove() {
-    run("remove", () => removeItemPhotoRequest(collectionId, item.id, item.updatedAt));
+    run("remove", () => enqueue((ifMatch) => removeItemPhotoRequest(collectionId, item.id, ifMatch)));
   }
 
   const interactive = canEdit && busy === null;

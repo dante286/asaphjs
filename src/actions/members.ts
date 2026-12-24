@@ -8,7 +8,7 @@ import { requireSession } from "@/lib/auth/session";
 import { emailConfigured, inviteEmail, sendEmail } from "@/lib/email";
 import { inviteEmailAllowed } from "@/lib/invites/email-limits";
 import { mayInvite } from "@/lib/auth/email-verification";
-import { requestOrigin } from "@/lib/request-origin";
+import { inviteLinkOrigin } from "@/lib/request-origin";
 import { resolveRole } from "@/db/queries/members";
 import {
   INVITE_TTL_DAYS,
@@ -93,9 +93,7 @@ export async function inviteMemberAction(
   // send — their access never lapsed.
   if (member.acceptedAt) return { ok: false, reason: "already_member" };
 
-  // Absolute, and from the host this request arrived on — the same reason as
-  // the share link: the image carries no origin of its own.
-  const inviteUrl = `${await requestOrigin()}/invite/${member.inviteToken}`;
+  const inviteUrl = `${await inviteLinkOrigin()}/invite/${member.inviteToken}`;
   const collection = await getCollectionById(collectionId);
 
   let outcome: InviteEmailOutcome;

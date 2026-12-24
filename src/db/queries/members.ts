@@ -2,14 +2,23 @@ import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { db } from "@/db/client";
 import { collectionMembers, collections, user } from "@/db/schema";
+import { isUuid } from "@/lib/uuid";
 import type { Role } from "@/types";
 
-/** Mirrors the role-resolution SQL from ARCHITECTURE.md. `token` is the public share token, if any was presented (e.g. from `/s/:token`). */
+/**
+ * Mirrors the role-resolution SQL from ARCHITECTURE.md. `token` is the public
+ * share token, if any was presented (e.g. from `/s/:token`).
+ *
+ * Every action and route authorizes through here before it uses a collection
+ * id, so this is also where an id that isn't one stops: it has no role.
+ */
 export async function resolveRole(
   collectionId: string,
   userId: string | null,
   token?: string | null,
 ): Promise<Role> {
+  if (!isUuid(collectionId)) return null;
+
   const collection = await db.query.collections.findFirst({
     where: { id: collectionId },
   });
@@ -185,9 +194,14 @@ export async function removeMember(collectionId: string, invitedEmail: string) {
 }
 
 export async function acceptInvite(token: string, acceptingUserId: string, acceptingEmail: string) {
-  const invite = await db.query.collectionMembers.findFirst({
-    where: { inviteToken: token },
-  });
+  // `eq` rather than a `db.query` filter: this is a credential, and it must
+  // only ever be compared as a whole value, never matched as a pattern.
+  if (typeof token !== "string") return { ok: false as const, reason: "not_found" as const };
+  const [invite] = await db
+    .select()
+    .from(collectionMembers)
+    .where(eq(collectionMembers.inviteToken, token))
+    .limit(1);
   if (!invite) return { ok: false as const, reason: "not_found" as const };
   if (invite.invitedEmail.toLowerCase() !== acceptingEmail.toLowerCase()) {
     return { ok: false as const, reason: "email_mismatch" as const };

@@ -4,7 +4,7 @@ import { collections, importBatches, items } from "@/db/schema";
 import type { ImportRowError } from "@/db/schema/import-batches";
 import type { FieldDef } from "@/lib/fields/field-def";
 import { toIsoDate } from "@/lib/fields/dates";
-import { isTitleField } from "@/lib/fields/item-values";
+import { fixedColumnFor, isTitleField } from "@/lib/fields/item-values";
 import { releaseUploads } from "./uploads";
 import type { ImportMappings } from "@/types";
 
@@ -48,12 +48,6 @@ function coerceCsvValue(type: FieldDef["type"], raw: string): Coerced {
       return { value: trimmed };
   }
 }
-
-const FIXED_COLUMNS: Record<string, "verified" | "borrower" | "notes"> = {
-  verified: "verified",
-  borrower: "borrower",
-  comments: "notes",
-};
 
 /**
  * Postgres takes at most 65,535 bind parameters per statement, and an item row
@@ -150,10 +144,14 @@ function buildRows(
         title = raw.trim() || null;
         continue;
       }
-      const { value: coerced, problem } = coerceCsvValue(target.field.type, raw);
+      // A fixed column has its own type, whatever the wizard guessed for the
+      // field: read as text, "No" in a Verified column is a non-empty string,
+      // and would mark the item verified.
+      const column = fixedColumnFor(target.field.id);
+      const type = column === "verified" ? "checkbox" : column ? "text" : target.field.type;
+      const { value: coerced, problem } = coerceCsvValue(type, raw);
       if (problem) problems.push({ row: rowIndex + 1, message: `${header}: ${problem}` });
 
-      const column = FIXED_COLUMNS[target.field.id];
       if (column === "verified") verified = Boolean(coerced);
       else if (column === "borrower") borrower = coerced ? String(coerced) : null;
       else if (column === "notes") notes = coerced ? String(coerced) : null;

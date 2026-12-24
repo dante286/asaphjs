@@ -59,6 +59,51 @@ beforeEach(async () => {
 });
 
 describe("importCsvIntoNewCollectionAction", () => {
+  it("explains a file that isn't UTF-8, and makes no collection of it", async () => {
+    const result = await actions.importCsvIntoNewCollectionAction({
+      name: "Video Games",
+      fields: FIELDS,
+      mapping: MAPPING,
+      csv: csvOf([{ Title: "C\0h\0r\0o\0n\0o\0" }]),
+    });
+
+    expect(result).toEqual({ error: expect.stringContaining("UTF-8") });
+    expect(await getCollectionForUser(owner.id, "video-games")).toBeNull();
+  });
+
+  it("leaves no empty collection behind when the rows can't be saved", async () => {
+    // The mapping is stored with the batch, and this key can't be.
+    await expect(
+      actions.importCsvIntoNewCollectionAction({
+        name: "Video Games",
+        fields: FIELDS,
+        mapping: { ...MAPPING, "\0": "__skip" },
+        csv: csvOf(ROWS),
+      }),
+    ).rejects.toThrow();
+
+    expect(await getCollectionForUser(owner.id, "video-games")).toBeNull();
+  });
+
+  it("reads a Verified column as yes or no, whatever type the wizard guessed", async () => {
+    await actions
+      .importCsvIntoNewCollectionAction({
+        name: "Video Games",
+        fields: [FIELDS[0], { id: "verified", label: "Verified", type: "text", order: 1, origin: "csv" }],
+        mapping: { Title: "title", Verified: "verified" },
+        csv: csvOf([
+          { Title: "A", Verified: "Yes" },
+          { Title: "B", Verified: "No" },
+          { Title: "C", Verified: "N/A" },
+        ]),
+      })
+      .catch(() => {}); // the redirect
+
+    const collection = await getCollectionForUser(owner.id, "video-games");
+    const { rows } = await listItems({ collectionId: collection!.id });
+    expect(rows.map((r) => [r.title, r.verified])).toEqual([["A", true], ["B", false], ["C", false]]);
+  });
+
   it("creates the collection and lands on it with the count", async () => {
     const error = await actions
       .importCsvIntoNewCollectionAction({

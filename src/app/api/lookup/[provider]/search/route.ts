@@ -9,6 +9,8 @@ import { LimiterBusyError } from "@/lib/metadata/limiter-busy";
 
 const LOOKUP_WINDOW_SECONDS = 60;
 const LOOKUP_MAX_PER_WINDOW = 30;
+/** Titles are searched as they stand, so a long one is cut rather than refused. */
+const LOOKUP_QUERY_MAX_LENGTH = 200;
 
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const session = await getSession();
@@ -18,7 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
   const parsed = providerKeySchema.safeParse(providerParam);
   if (!parsed.success) return NextResponse.json({ error: "Unknown provider." }, { status: 400 });
 
-  const q = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  const q = new URL(request.url).searchParams.get("q")?.replaceAll("\0", "").trim().slice(0, LOOKUP_QUERY_MAX_LENGTH) ?? "";
   if (q.length < MIN_LOOKUP_QUERY_LENGTH) {
     return NextResponse.json(
       { error: `q must be at least ${MIN_LOOKUP_QUERY_LENGTH} characters.` },

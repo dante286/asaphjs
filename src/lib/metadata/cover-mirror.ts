@@ -1,3 +1,4 @@
+import { readCappedBody } from "@/lib/api/capped-body";
 import { MAX_UPLOAD_BYTES } from "@/lib/uploads/limits";
 import { saveUpload } from "@/lib/uploads/store";
 
@@ -56,12 +57,8 @@ export async function mirrorCover(url: string): Promise<string | null> {
     });
     if (!res.ok) return null;
 
-    const declared = Number(res.headers.get("content-length") ?? 0);
-    if (declared > MAX_UPLOAD_BYTES) return null;
-
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    // Servers that send no content-length still can't hand us an unbounded file.
-    if (bytes.byteLength === 0 || bytes.byteLength > MAX_UPLOAD_BYTES) return null;
+    const bytes = await readCappedBody(res, MAX_UPLOAD_BYTES);
+    if (!bytes || bytes.byteLength === 0) return null;
 
     return await saveUpload(bytes);
   } catch {

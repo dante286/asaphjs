@@ -352,3 +352,80 @@ describe("the collection's own fields", () => {
     expect(row.values).toEqual({});
   });
 });
+
+describe("a request nothing here could have made", () => {
+  it("answers a malformed collection id like one the caller has no part in", async () => {
+    const response = await GET(
+      apiRequest("/api/collections/nope/items", { cookie: owner.cookie }),
+      routeContext({ id: "nope" }),
+    );
+
+    expect(response.status).toBe(403);
+  });
+
+  it("treats a page past any real one as the first", async () => {
+    await createItem({ collectionId, title: "Chrono Trigger" });
+
+    const page = await (await get({ query: { page: "1e300" } })).json();
+
+    expect(page).toMatchObject({ page: 1, total: 1 });
+  });
+
+  it("searches as if a NUL character weren't there", async () => {
+    await createItem({ collectionId, title: "Chrono Trigger" });
+
+    expect((await (await get({ query: { q: "chro\0no" } })).json()).total).toBe(1);
+  });
+
+  it("refuses to store a NUL character, but not the text that spells one", async () => {
+    expect((await post({ title: "Chrono\0Trigger" })).status).toBe(400);
+    expect((await post({ title: "Chrono \\u0000 Trigger" })).status).toBe(201);
+  });
+
+  it("stops reading a body with no declared length once it's too big", async () => {
+    let sent = 0;
+    const oversized = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        sent += 1;
+        // An end far past the cap, so a regression fails this rather than hanging it.
+        if (sent > 200) controller.close();
+        else controller.enqueue(new Uint8Array(64 * 1024));
+      },
+    });
+    const request = new Request(`http://asaph.test/api/collections/${collectionId}/items`, {
+      method: "POST",
+      headers: { cookie: owner.cookie },
+      body: oversized,
+      duplex: "half",
+    } as RequestInit);
+
+    expect((await POST(request, routeContext({ id: collectionId }))).status).toBe(413);
+    expect(sent).toBeLessThan(20);
+  });
+});
+
+describe("filters on the public view", () => {
+  beforeEach(async () => {
+    await createItem({ collectionId, title: "Lent", borrower: "Alex", verified: true });
+    await createItem({ collectionId, title: "Home" });
+  });
+
+  const asPublic = async (query: Record<string, string>) =>
+    (await (await get({ cookie: undefined, token: SHARE_TOKEN, query })).json()).total;
+
+  it("ignores the lent filter, whose rows would say what the projection hides", async () => {
+    expect(await asPublic({ lentOnly: "1" })).toBe(2);
+    expect((await (await get({ query: { lentOnly: "1" } })).json()).total).toBe(1);
+  });
+
+  it("ignores the verified filter only when that field is private", async () => {
+    expect(await asPublic({ verifiedOnly: "1" })).toBe(1);
+
+    const { updateCollectionFields } = await import("@/db/queries/collections");
+    await updateCollectionFields(collectionId, [
+      ...testFields(),
+      { id: "verified", label: "Verified", type: "checkbox", order: 3, origin: "custom", private: true },
+    ]);
+    expect(await asPublic({ verifiedOnly: "1" })).toBe(2);
+  });
+});

@@ -278,3 +278,27 @@ describe("DELETE", () => {
     expect(await getItem(theirItem.id)).toBeTruthy();
   });
 });
+
+describe("a patch that would leave the item in a state no form can", () => {
+  const patch = (body: unknown, id = itemId) =>
+    PATCH(
+      apiRequest(`/api/collections/${collectionId}/items/${id}`, { method: "PATCH", body, cookie: owner.cookie }),
+      routeContext({ id: collectionId, itemId: id }),
+    );
+
+  it("refuses a blank title and leaves the old one", async () => {
+    const before = (await getItem(itemId))?.title;
+
+    expect((await patch({ title: "   " })).status).toBe(400);
+    expect((await getItem(itemId))?.title).toBe(before);
+  });
+
+  it("stores a blank borrower as nobody, not as someone with no name", async () => {
+    expect((await patch({ borrower: "  " })).status).toBe(200);
+    expect((await getItem(itemId))?.borrower).toBeNull();
+  });
+
+  it("answers a malformed item id as not found", async () => {
+    expect((await patch({ title: "Earthbound" }, "nope")).status).toBe(404);
+  });
+});

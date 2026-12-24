@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSession } from "@/lib/auth/session";
 import { fieldDefSchema } from "@/lib/fields/field-def";
-import { createCollection } from "@/db/queries/collections";
+import { createCollection, deleteCollection } from "@/db/queries/collections";
 import { commitImport, rollbackImportBatch } from "@/db/queries/imports";
 import { updateCollectionSettings } from "@/db/queries/collections";
 import { resolveRole } from "@/db/queries/members";
@@ -29,6 +29,10 @@ const newCollectionSettingsSchema = z.object({
 function parseRows(input: CsvPayload): { rows: Record<string, string>[] } | { error: string } {
   const csv = csvSchema.parse(input);
   if (csvByteSize(csv) > MAX_CSV_BYTES) return { error: csvTooLargeMessage() };
+  // What a UTF-16 file looks like read as UTF-8, and nothing Postgres can store.
+  if ([csv.headers, ...csv.rows.map((row) => row.cells)].some((cells) => cells.some((cell) => cell.includes("\0")))) {
+    return { error: "That file isn't saved as UTF-8 text. Export it again as UTF-8 CSV and retry." };
+  }
   return { rows: fromCsvPayload(csv) };
 }
 
@@ -41,7 +45,7 @@ export async function importCsvIntoNewCollectionAction(input: {
   features?: { verified?: boolean; lending?: boolean };
 }) {
   const session = await requireSession();
-  const fields = z.array(fieldDefSchema).parse(input.fields);
+  const fields = z.array(fieldDefSchema).min(1).parse(input.fields);
   const mapping = mappingSchema.parse(input.mapping);
   const settings = newCollectionSettingsSchema.parse({
     name: input.name,
@@ -61,7 +65,15 @@ export async function importCsvIntoNewCollectionAction(input: {
     features: settings.features,
   });
 
-  const result = await commitImport({ collectionId: collection.id, fields, mapping, rows });
+  let result: Awaited<ReturnType<typeof commitImport>>;
+  try {
+    result = await commitImport({ collectionId: collection.id, fields, mapping, rows });
+  } catch (err) {
+    // Made for these rows a moment ago. Left behind, it would be an empty
+    // collection nobody asked for, and another one on every retry.
+    await deleteCollection(collection.id);
+    throw err;
+  }
 
   redirect(`/collections/${collection.slug}?imported=${result.inserted}`);
 }
@@ -97,5 +109,5 @@ export async function rollbackImportBatchAction(collectionId: string, batchId: s
   const session = await requireSession();
   const role = await resolveRole(collectionId, session.user.id);
   if (role !== "owner" && role !== "editor") throw new Error("Not authorized.");
-  await rollbackImportBatch(collectionId, batchId);
+  await rollbackImportBatch(collectionId, z.guid().parse(batchId));
 }

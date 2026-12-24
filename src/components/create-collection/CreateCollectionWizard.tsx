@@ -20,6 +20,9 @@ type TemplateOption = {
   fields: FieldDef[];
 };
 
+/** The actions' own cap, so a long file name is cut here rather than refused there. */
+const MAX_NAME_LENGTH = 120;
+
 const BLANK_TEMPLATE: TemplateOption = {
   key: "blank",
   name: "Blank",
@@ -58,7 +61,7 @@ export function CreateCollectionWizard({ templates }: { templates: TemplateOptio
   function handleCsvParsed(parsed: ParsedCsv, fileName: string) {
     setTemplateKey(null);
     setCsv(parsed);
-    if (!nameEdited) setName(fileName.replace(/\.csv$/i, ""));
+    if (!nameEdited) setName(fileName.replace(/\.csv$/i, "").slice(0, MAX_NAME_LENGTH));
     setFields(guessFieldsFromRows(parsed.headers, parsed.rows));
   }
 
@@ -190,6 +193,7 @@ export function CreateCollectionWizard({ templates }: { templates: TemplateOptio
             <input
               className="input"
               type="text"
+              maxLength={MAX_NAME_LENGTH}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);

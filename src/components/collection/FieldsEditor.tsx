@@ -19,6 +19,9 @@ export function FieldsEditor({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [fields, setFields] = useState<FieldDef[]>(initialFields);
+  // What the collection had when this list was last read from the server: how
+  // the save tells a field removed here from one someone else has added since.
+  const [loadedIds, setLoadedIds] = useState(() => initialFields.map((f) => f.id));
   const [draftName, setDraftName] = useState("");
   const [draftType, setDraftType] = useState<FieldType>("text");
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +70,13 @@ export function FieldsEditor({
     setError(null);
     startTransition(async () => {
       try {
-        await updateFieldsAction(collectionId, fields.map((f, index) => ({ ...f, order: index })));
+        const result = await updateFieldsAction(
+          collectionId,
+          fields.map((f, index) => ({ ...f, order: index })),
+          loadedIds,
+        );
+        setFields(result.fields);
+        setLoadedIds(result.fields.map((f) => f.id));
         setSaved(true);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Couldn't save fields.");

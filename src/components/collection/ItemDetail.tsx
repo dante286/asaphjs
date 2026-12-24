@@ -12,7 +12,7 @@ import { MetadataLookupPanel } from "@/components/collection/MetadataLookupPanel
 import { SaveStatusIndicator, type SaveStatus } from "@/components/collection/SaveStatusIndicator";
 import { ConflictError, deleteItemRequest, patchItemRequest, type Item } from "@/lib/api/items-client";
 import { markItemsStale } from "@/lib/api/items-cache";
-import { isTitleField, isFixedColumnField, getFieldValue, buildPatchForField } from "@/lib/fields/item-values";
+import { blanksTitle, isTitleField, isFixedColumnField, getFieldValue, buildPatchForField } from "@/lib/fields/item-values";
 import type { ItemPatch, ItemNeighbors } from "@/db/queries/items";
 import type { collections } from "@/db/schema";
 import type { FieldDef } from "@/lib/fields/field-def";
@@ -30,6 +30,26 @@ const PLATES = [
   "var(--color-accent-100)",
 ];
 
+type UnsavedEdit = { patch: ItemPatch };
+type PendingSaves = Map<
+  string,
+  { timer: ReturnType<typeof setTimeout>; edit: UnsavedEdit; run: (keepalive?: boolean) => void }
+>;
+
+/** The item as it will read once `patch` is saved. */
+function withPatch(item: Item, patch: ItemPatch): Item {
+  return { ...item, ...(patch as Partial<Item>), values: { ...item.values, ...(patch.values ?? {}) } };
+}
+
+/** Sends every debounced save now, in the order they were typed. */
+function flushSaves(pending: PendingSaves, keepalive = false) {
+  for (const { timer, run } of pending.values()) {
+    clearTimeout(timer);
+    run(keepalive);
+  }
+  pending.clear();
+}
+
 export function ItemDetail({
   collection,
   item: initialItem,
@@ -37,7 +57,7 @@ export function ItemDetail({
   neighbors,
   lookup,
 }: {
-  collection: typeof collections.$inferSelect;
+  collection: Pick<typeof collections.$inferSelect, "id" | "slug" | "name" | "templateKey" | "fields" | "features">;
   item: Item;
   canEdit: boolean;
   neighbors: ItemNeighbors;
@@ -49,9 +69,9 @@ export function ItemDetail({
   const [item, setItem] = useState(initialItem);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle" });
   // Debounced saves not sent yet, by field: the timer, and the save it will run.
-  const pendingSaves = useRef<Map<string, { timer: ReturnType<typeof setTimeout>; run: (keepalive?: boolean) => void }>>(
-    new Map(),
-  );
+  const pendingSaves = useRef<PendingSaves>(new Map());
+  // Every edit the server hasn't answered yet, sent or not, oldest first.
+  const unsavedEdits = useRef<Set<UnsavedEdit>>(new Set());
 
   // Viewers get no lookup panel — matching is an edit.
   const showLookupPanel = canEdit ? lookup : null;
@@ -99,16 +119,52 @@ export function ItemDetail({
 
   function acceptServerItem(updated: Item) {
     latestUpdatedAt.current = updated.updatedAt;
-    setItem(updated);
+    // The answer to one save doesn't include edits typed since it was sent.
+    // They're still on their way, so they stay on screen.
+    setItem([...unsavedEdits.current].reduce((row, { patch }) => withPatch(row, patch), updated));
     // The collection view's cached list still has the old row.
     void markItemsStale(queryClient, collection.id);
   }
 
+  // The cover and lookup panels write to the same row, so they take a turn in
+  // the same queue, after whatever has been typed. Sent alongside a pending
+  // edit, one of the two would lose to the other's new `updatedAt`.
+  function enqueue<T extends Item | { item: Item }>(work: (ifMatchUpdatedAt: string) => Promise<T>): Promise<T> {
+    flushSaves(pendingSaves.current);
+    const result = saveQueue.current.then(() => work(latestUpdatedAt.current));
+    // Recorded here, not left to the panel's `onItemUpdate`, so the next save
+    // in the queue can't start before it.
+    saveQueue.current = result.then(
+      (updated) => {
+        const row: Item = "item" in updated ? updated.item : (updated as Item);
+        latestUpdatedAt.current = row.updatedAt;
+      },
+      (err) => {
+        if (err instanceof ConflictError) latestUpdatedAt.current = err.current.updatedAt;
+      },
+    );
+    return result;
+  }
+
   function commit(patch: ItemPatch, debounceKey?: string) {
+    if (blanksTitle(patch)) {
+      // Cleared on the way to typing another one. The old title stands until then.
+      const unsent = debounceKey ? pendingSaves.current.get(debounceKey) : undefined;
+      if (debounceKey && unsent) {
+        clearTimeout(unsent.timer);
+        unsavedEdits.current.delete(unsent.edit);
+        pendingSaves.current.delete(debounceKey);
+      }
+      setSaveStatus({ kind: "idle" });
+      return;
+    }
     setSaveStatus({ kind: "saving" });
+    const edit: UnsavedEdit = { patch };
+    unsavedEdits.current.add(edit);
     const run = (keepalive = false) => {
       saveQueue.current = saveQueue.current.then(() =>
         patchItemRequest(collection.id, item.id, patch, latestUpdatedAt.current, { keepalive })
+          .finally(() => unsavedEdits.current.delete(edit))
           .then((updated) => {
             acceptServerItem(updated);
             setSaveStatus({ kind: "saved", at: new Date() });
@@ -125,8 +181,12 @@ export function ItemDetail({
       return;
     }
     const existing = pendingSaves.current.get(debounceKey);
-    if (existing) clearTimeout(existing.timer);
+    if (existing) {
+      clearTimeout(existing.timer);
+      unsavedEdits.current.delete(existing.edit);
+    }
     pendingSaves.current.set(debounceKey, {
+      edit,
       run,
       timer: setTimeout(() => {
         pendingSaves.current.delete(debounceKey);
@@ -140,18 +200,11 @@ export function ItemDetail({
   // sends it now rather than dropping it with the timer.
   useEffect(() => {
     const pending = pendingSaves.current;
-    const flush = (keepalive: boolean) => {
-      for (const { timer, run } of pending.values()) {
-        clearTimeout(timer);
-        run(keepalive);
-      }
-      pending.clear();
-    };
-    const onPageHide = () => flush(true);
+    const onPageHide = () => flushSaves(pending, true);
     window.addEventListener("pagehide", onPageHide);
     return () => {
       window.removeEventListener("pagehide", onPageHide);
-      flush(false);
+      flushSaves(pending);
     };
   }, []);
 
@@ -159,7 +212,7 @@ export function ItemDetail({
     const patch = buildPatchForField(field, index, value);
     const key = DEBOUNCED_TYPES.has(field.type) ? `field:${field.id}` : undefined;
     commit(patch, key);
-    setItem((prev) => ({ ...prev, ...(patch as Partial<Item>), values: { ...prev.values, ...(patch.values ?? {}) } }));
+    setItem((prev) => withPatch(prev, patch));
   }
 
   async function handleDelete() {
@@ -216,6 +269,7 @@ export function ItemDetail({
             item={item}
             canEdit={canEdit}
             plate={PLATES[neighbors.position % PLATES.length]}
+            enqueue={enqueue}
             onItemUpdate={acceptExternalItem}
             onStatusChange={setSaveStatus}
           />
@@ -226,6 +280,7 @@ export function ItemDetail({
               item={item}
               lookup={showLookupPanel}
               canEdit={canEdit}
+              enqueue={enqueue}
               onItemUpdate={acceptExternalItem}
               onStatusChange={setSaveStatus}
             />
